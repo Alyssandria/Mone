@@ -67,7 +67,7 @@ The stretch of days from one **Payday** up to the day before the next, named aft
 _Avoid_: Pay period, month, cycle
 
 **Spending Plan**:
-How much the user intends to spend in each **Category**, plus a **Savings Target**, during one **Cutoff**. Each new cutoff starts from the **Default Plan**; unspent amounts do not carry over.
+How much the user intends to spend in each **Category**, plus a **Savings Target**, during one **Cutoff**. **Bills** are not part of it; they reduce **Safe to Spend** instead. Each new cutoff starts from the **Default Plan**; unspent amounts do not carry over.
 _Avoid_: Budget, allowance
 
 **Default Plan**:
