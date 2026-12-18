@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createOwner } from "./auth/owner";
+import { createOwner } from "./services/auth/owner";
 import { appRouter } from "./routers";
 import { OWNER, setUpApi } from "./testing";
 

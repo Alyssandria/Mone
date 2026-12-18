@@ -1,7 +1,7 @@
 import { createDatabase } from "@mone/db";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
-import { createOwner } from "./auth/owner";
+import { createOwner } from "./services/auth/owner";
 import { loadEnv } from "./env";
 
 // One-time setup: creates the only account. Run with `pnpm owner:create`.
