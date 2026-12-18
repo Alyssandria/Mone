@@ -4,7 +4,7 @@ import postgres from "postgres";
 import * as schema from "./schema";
 
 export { schema };
-export { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
+export { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 
 /** Any Drizzle Postgres database with our schema: real Postgres in the app, PGlite in tests. */
 export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
