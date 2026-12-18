@@ -1,3 +1,4 @@
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@mone/core";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { errorMessage, useSession, useSessionActions } from "../session";
@@ -70,9 +71,9 @@ function ChangePassword() {
         name="new"
         type="password"
         autoComplete="new-password"
-        minLength={12}
-        maxLength={200}
-        hint="At least 12 characters. Your other devices will be signed out."
+        minLength={MIN_PASSWORD_LENGTH}
+        maxLength={MAX_PASSWORD_LENGTH}
+        hint={`At least ${MIN_PASSWORD_LENGTH} characters. Your other devices will be signed out.`}
         required
       />
       <Field label="New password again" name="again" type="password" autoComplete="new-password" required />

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@mone/core": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "@trpc/client": "^11.36.15",
     "@trpc/tanstack-react-query": "^11.36.15",
