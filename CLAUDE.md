@@ -1,10 +1,17 @@
 # CLAUDE.md
 
+## Workflow
+
+Work is tracked in GitHub issues and reviewed in (stacked) pull requests. Never push directly to `main`, and never merge a PR: the owner does. See `docs/agents/workflow.md`.
+
+- Semantic commits: `feat(scope): message`. No AI attribution in commits or PRs.
+- Run `pnpm test`, `pnpm typecheck` and `pnpm lint` locally before every push. There is no GitHub Actions CI, by choice.
+
 ## Agent skills
 
 ### Issue tracker
 
-Issues and specs live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+Issues and specs live in GitHub issues. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 
