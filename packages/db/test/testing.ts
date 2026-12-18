@@ -3,8 +3,8 @@ import { TransactionRollbackError } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { fileURLToPath } from "node:url";
-import type { Database } from "./index";
-import * as schema from "./schema";
+import type { Database } from "../src/index";
+import * as schema from "../src/schema";
 
 const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
 

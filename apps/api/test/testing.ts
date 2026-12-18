@@ -1,8 +1,8 @@
 import type { Database } from "@mone/db";
 import { createTestDatabase, type TestDatabase } from "@mone/db/testing";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
-import { createOwner } from "./services/auth/owner";
-import { createCaller } from "./routers";
+import { createOwner } from "../src/services/auth/owner";
+import { createCaller } from "../src/routers";
 
 export const OWNER = { email: "owner@example.com", password: "correct horse battery" };
 

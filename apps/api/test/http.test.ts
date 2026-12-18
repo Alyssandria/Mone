@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { createApp } from "./app";
+import { createApp } from "../src/app";
 import { OWNER, setUpApi } from "./testing";
 
 const mone = setUpApi();

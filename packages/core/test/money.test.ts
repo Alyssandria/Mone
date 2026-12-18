@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMoney, formatPesos, parsePesos, splitMoney, subtractMoney, type Money } from "./index";
+import { addMoney, formatPesos, parsePesos, splitMoney, subtractMoney, type Money } from "../src/index";
 
 const m = (centavos: number) => centavos as Money;
 
