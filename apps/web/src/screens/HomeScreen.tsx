@@ -1,11 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
+import { Settings } from "lucide-react";
+import { Link } from "react-router";
 import { useTRPC } from "../trpc";
 import { ComingSoon, ScreenHeader } from "./ScreenHeader";
 
 export function HomeScreen() {
   return (
     <>
-      <ScreenHeader title="Home" />
+      <ScreenHeader
+        title="Home"
+        action={
+          <Link to="/settings" aria-label="Settings" className="rounded-lg p-2 text-ink-2 min-[900px]:hidden">
+            <Settings size={22} aria-hidden />
+          </Link>
+        }
+      />
       <ConnectionStatus />
       <ComingSoon what="Your wallets and Safe to Spend" />
     </>

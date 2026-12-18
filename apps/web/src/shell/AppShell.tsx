@@ -1,4 +1,4 @@
-import { House, List, Plus, TrendingUp, WalletCards, type LucideIcon } from "lucide-react";
+import { House, List, Plus, Settings, TrendingUp, WalletCards, type LucideIcon } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
 
 type NavItem = { to: string; label: string; icon: LucideIcon };
@@ -17,21 +17,14 @@ export function AppShell() {
       <aside className="hidden min-[900px]:flex flex-col gap-0.5 sticky top-0 h-dvh border-r border-line bg-card px-3.5 py-5">
         <div className="px-2.5 pb-4 text-xl font-extrabold tracking-tight">mone</div>
         {NAV.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === "/"}
-            className={({ isActive }) =>
-              `flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 font-semibold ${isActive ? "bg-accent-soft text-accent" : "text-ink-2 hover:bg-bg"}`
-            }
-          >
-            <item.icon size={20} aria-hidden />
-            {item.label}
-          </NavLink>
+          <SidebarLink key={item.to} item={item} />
         ))}
         <AddExpenseButton className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 font-semibold text-white">
           <Plus size={18} aria-hidden /> Add expense
         </AddExpenseButton>
+        <div className="mt-auto">
+          <SidebarLink item={{ to: "/settings", label: "Settings", icon: Settings }} />
+        </div>
       </aside>
 
       <div className="flex min-h-dvh flex-col">
@@ -55,6 +48,21 @@ export function AppShell() {
         </nav>
       </div>
     </div>
+  );
+}
+
+function SidebarLink({ item }: { item: NavItem }) {
+  return (
+    <NavLink
+      to={item.to}
+      end={item.to === "/"}
+      className={({ isActive }) =>
+        `flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 font-semibold ${isActive ? "bg-accent-soft text-accent" : "text-ink-2 hover:bg-bg"}`
+      }
+    >
+      <item.icon size={20} aria-hidden />
+      {item.label}
+    </NavLink>
   );
 }
 
