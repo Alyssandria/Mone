@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Color roles as CSS variables from day one, so dark mode can swap them in one place later. */
+:root {
+  --bg: #f4f5f7;
+  --card: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --ink-3: #8a8a8a;
+  --line: #ececec;
+  --accent: #2370cd;
+  --accent-soft: #e8f1fc;
+  --good: #0aac23;
+  --good-ink: #006c10;
+  --good-soft: #e9f8ec;
+  --crit: #dc3c3d;
+  --crit-ink: #b42324;
+  --crit-soft: #fdecec;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-ink: var(--good-ink);
+  --color-good-soft: var(--good-soft);
+  --color-crit: var(--crit);
+  --color-crit-ink: var(--crit-ink);
+  --color-crit-soft: var(--crit-soft);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+}
