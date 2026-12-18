@@ -1,4 +1,5 @@
-import { integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { CalendarDate, Money } from "@mone/core";
+import { bigint, boolean, date, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -25,4 +26,15 @@ export const loginAttempts = pgTable("login_attempts", {
   key: text("key").primaryKey(),
   count: integer("count").notNull(),
   windowStartedAt: instant("window_started_at").notNull(),
+}).enableRLS();
+
+/** A place where money sits. Its balance isn't here: it's calculated from the Opening Balance and entries (ADR 0004). */
+export const wallets = pgTable("wallets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  savings: boolean("savings").notNull(),
+  openingBalance: bigint("opening_balance", { mode: "number" }).$type<Money>().notNull(),
+  openedOn: date("opened_on", { mode: "string" }).$type<CalendarDate>().notNull(),
+  createdAt: instant("created_at").notNull(),
+  archivedAt: instant("archived_at"),
 }).enableRLS();
