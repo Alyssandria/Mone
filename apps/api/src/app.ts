@@ -1,11 +1,11 @@
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import express from "express";
-import { appRouter } from "./router";
-import type { Context } from "./trpc";
+import { appRouter } from "./routers";
+import { createContextFactory, type ContextOptions } from "./trpc/context";
 
-export function createApp(context: () => Context): express.Express {
+export function createApp(options: ContextOptions): express.Express {
   const app = express();
   app.disable("x-powered-by");
-  app.use("/trpc", createExpressMiddleware({ router: appRouter, createContext: context }));
+  app.use("/trpc", createExpressMiddleware({ router: appRouter, createContext: createContextFactory(options) }));
   return app;
 }

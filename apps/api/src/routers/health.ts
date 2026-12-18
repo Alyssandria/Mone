@@ -1,6 +1,6 @@
 import { DEFAULT_TIME_ZONE, calendarDate } from "@mone/core";
 import { sql } from "@mone/db";
-import { publicProcedure, router } from "./trpc";
+import { publicProcedure, router } from "../trpc/init";
 
 export const healthRouter = router({
   /** Proves the whole path works: client → API → database. */

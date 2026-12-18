@@ -1,11 +1,5 @@
-import type { Database } from "@mone/db";
 import { initTRPC } from "@trpc/server";
-
-/** Everything a procedure may use. The clock is injected so "today" is testable. */
-export type Context = {
-  db: Database;
-  now: () => Date;
-};
+import type { Context } from "./context";
 
 const t = initTRPC.context<Context>().create();
 

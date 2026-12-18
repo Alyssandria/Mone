@@ -1,5 +1,5 @@
 import { healthRouter } from "./health";
-import { createCallerFactory, router } from "./trpc";
+import { createCallerFactory, router } from "../trpc/init";
 
 export const appRouter = router({
   health: healthRouter,

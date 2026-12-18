@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/router.ts"
+    ".": "./src/routers/index.ts"
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",

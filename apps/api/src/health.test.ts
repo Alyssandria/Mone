@@ -1,6 +1,6 @@
 import { createTestDatabase } from "@mone/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createCaller } from "./router";
+import { createCaller } from "./routers";
 
 describe("health.ping", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
