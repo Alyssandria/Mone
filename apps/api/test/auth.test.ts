@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createOwner } from "./services/auth/owner";
-import { appRouter } from "./routers";
+import { createOwner } from "../src/services/auth/owner";
+import { appRouter } from "../src/routers";
 import { OWNER, setUpApi } from "./testing";
 
 const mone = setUpApi();
