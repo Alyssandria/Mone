@@ -5,6 +5,7 @@ import { useTRPCClient } from "./trpc";
 
 const SESSION_KEY = ["session"];
 
+// Cast because instanceof can't tell which router an error came from. This app only calls ours.
 const apiErrorCode = (error: unknown) =>
   error instanceof TRPCClientError ? (error as TRPCClientError<AppRouter>).data?.code : undefined;
 
