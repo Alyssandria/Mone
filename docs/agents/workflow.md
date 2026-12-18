@@ -28,6 +28,12 @@ Run `pnpm test`, `pnpm typecheck` and `pnpm lint`, and fix what fails. The check
 
 - When work builds on an unmerged PR, branch from that PR's branch and target it as the base, so the diff shows only the new changes.
 - Each description gives its place in the stack and the PR below it.
-- After changing a lower PR, merge its branch up into each branch above it, then rerun the checks and push. Avoid force-pushing a branch under review.
-- The owner merges from the bottom up, with merge commits. Squashing rewrites commits that the branches above still contain.
-- After a PR merges, check that the next one now targets `main`, and retarget it if not.
+- The owner squash-merges from the bottom up and deletes the merged branch.
+
+## Staying up to date
+
+Always rebase; never merge `main` or a lower branch into a branch. `git config pull.rebase true` makes `git pull` do the same.
+
+- **After a lower PR changes:** rebase each branch above it onto its new parent.
+- **After a PR is squash-merged:** `main` has its changes as one new commit, so the next branch must drop the originals. Note the merged branch's last commit, then run `git rebase --onto origin/main <that commit> <next branch>`. Rebase the rest of the stack the same way, and check that the next PR targets `main`.
+- Rerun the checks on every rebased branch, then push with `git push --force-with-lease`. Never force-push `main`.

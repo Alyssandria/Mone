@@ -5,6 +5,7 @@
 Work is tracked in GitHub issues and reviewed in (stacked) pull requests. Never push directly to `main`, and never merge a PR: the owner does. See `docs/agents/workflow.md`.
 
 - Semantic commits: `feat(scope): message`. No AI attribution in commits or PRs.
+- Check your diff against `CODING_STANDARDS.md` before opening a PR.
 - Run `pnpm test`, `pnpm typecheck` and `pnpm lint` locally before every push. There is no GitHub Actions CI, by choice.
 
 ## Agent skills

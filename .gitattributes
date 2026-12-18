@@ -1,0 +1,2 @@
+# Same line endings on every machine, so diffs and commits stay quiet.
+* text=auto eol=lf
