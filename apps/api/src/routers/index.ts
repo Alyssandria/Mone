@@ -1,7 +1,7 @@
 import { createCallerFactory, router } from "../trpc/init";
-import { walletsRouter } from "../wallets/router";
 import { authRouter } from "./auth";
 import { healthRouter } from "./health";
+import { walletsRouter } from "./wallets";
 
 export const appRouter = router({
   auth: authRouter,
