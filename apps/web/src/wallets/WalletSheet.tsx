@@ -1,4 +1,4 @@
-import { formatPesos, parsePesos, type Money } from "@mone/core";
+import { MAX_WALLET_NAME_LENGTH, formatPesos, parsePesos, type Money } from "@mone/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { errorMessage } from "../session";
@@ -38,7 +38,7 @@ export function WalletSheet({ wallet, onClose }: { wallet?: Wallet; onClose: () 
           label="Name"
           name="name"
           defaultValue={wallet?.name}
-          maxLength={50}
+          maxLength={MAX_WALLET_NAME_LENGTH}
           pattern=".*\S.*"
           title="Enter a name"
           autoComplete="off"
