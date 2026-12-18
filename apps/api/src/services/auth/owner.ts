@@ -1,18 +1,13 @@
 import { schema, type Database } from "@mone/db";
-import { z } from "zod";
-import { emailSchema } from "./email";
-import { hashPassword, newPasswordSchema } from "./password";
+import type { z } from "zod";
+import { ownerInput } from "../../schemas/auth";
+import { hashPassword } from "./password";
 
-const ownerSchema = z.object({
-  email: emailSchema.pipe(z.email("Enter a valid email address.")),
-  password: newPasswordSchema,
-});
-
-export type Credentials = z.input<typeof ownerSchema>;
+export type Credentials = z.input<typeof ownerInput>;
 
 /** Creates Mone's only account. Used by the setup command; the API never exposes it. */
 export async function createOwner({ db, now }: { db: Database; now: () => Date }, credentials: Credentials) {
-  const parsed = ownerSchema.safeParse(credentials);
+  const parsed = ownerInput.safeParse(credentials);
   if (!parsed.success) throw new Error(parsed.error.issues.map((issue) => issue.message).join(" "));
   const { email, password } = parsed.data;
 

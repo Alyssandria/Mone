@@ -1,6 +1,6 @@
 import { parseCookie } from "cookie";
 import type { CookieOptions, Request, Response } from "express";
-import type { SessionCookie } from "./sessions";
+import type { SessionCookie } from "../services/auth/sessions";
 
 const NAME = "mone_session";
 

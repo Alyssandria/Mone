@@ -1,7 +1,7 @@
 import type { Database } from "@mone/db";
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
-import { browserSessionCookie } from "../auth/browserCookie";
-import type { SessionCookie } from "../auth/sessions";
+import type { SessionCookie } from "../services/auth/sessions";
+import { browserSessionCookie } from "./browserCookie";
 
 /** Everything a procedure may use. The clock is injected so "today" is testable. */
 export type Context = {

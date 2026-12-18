@@ -11,7 +11,10 @@ export type SessionCookie = {
   clear: () => void;
 };
 
-type SessionContext = { db: Database; now: () => Date; sessionCookie: SessionCookie };
+export type SessionContext = { db: Database; now: () => Date; sessionCookie: SessionCookie };
+
+/** A signed-in device and its owner. */
+export type Session = { tokenHash: string; user: { id: string; email: string } };
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -25,7 +28,7 @@ export async function startSession({ db, now, sessionCookie }: SessionContext, u
 }
 
 /** The signed-in device making this request, if any. Using a session renews it, at most once a day. */
-export async function findSession({ db, now, sessionCookie }: SessionContext) {
+export async function findSession({ db, now, sessionCookie }: SessionContext): Promise<Session | undefined> {
   const token = sessionCookie.read();
   if (!token) return undefined;
   const { sessions, users } = schema;
@@ -55,7 +58,7 @@ export async function endAllSessions({ db, sessionCookie }: SessionContext, user
   sessionCookie.clear();
 }
 
-export async function endOtherSessions({ db }: SessionContext, { tokenHash, user }: { tokenHash: string; user: { id: string } }) {
+export async function endOtherSessions({ db }: SessionContext, { tokenHash, user }: Session) {
   const { sessions } = schema;
   await db.delete(sessions).where(and(eq(sessions.userId, user.id), ne(sessions.tokenHash, tokenHash)));
 }
