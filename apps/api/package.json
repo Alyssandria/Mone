@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "owner:create": "tsx src/createOwner.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint ."
@@ -14,7 +15,9 @@
   "dependencies": {
     "@mone/core": "workspace:*",
     "@mone/db": "workspace:*",
+    "@node-rs/argon2": "^2.2.2",
     "@trpc/server": "^11.36.15",
+    "cookie": "^2.0.2",
     "express": "^5.3.0",
     "zod": "^4.6.7"
   },
