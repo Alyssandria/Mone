@@ -7,6 +7,7 @@
     "./testing": "./src/testing.ts"
   },
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "db:generate": "drizzle-kit generate",
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "drizzle-kit": "^0.31.11"
+    "drizzle-kit": "^0.31.11",
+    "vitest": "^5.1.2"
   }
 }
