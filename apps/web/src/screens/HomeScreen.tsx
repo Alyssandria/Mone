@@ -21,7 +21,7 @@ function ConnectionStatus() {
   if (ping.isError) return <StatusLine tone="crit">Can't reach the API. Is it running (pnpm dev)?</StatusLine>;
   return (
     <StatusLine tone="good">
-      API connected · Database {ping.data.database} · Today in Manila: {ping.data.today}
+      API connected · Database {ping.data.database} · Today: {ping.data.today}
     </StatusLine>
   );
 }
