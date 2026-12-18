@@ -1,0 +1,87 @@
+import { useMutation } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { errorMessage, useSession, useSessionActions } from "../session";
+import { useTRPC } from "../trpc";
+import { Button, Field, Notice } from "../ui/form";
+import { ScreenHeader } from "./ScreenHeader";
+
+export function SettingsScreen() {
+  return (
+    <>
+      <ScreenHeader title="Settings" />
+      <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
+        <Devices />
+        <ChangePassword />
+      </div>
+    </>
+  );
+}
+
+function Devices() {
+  const trpc = useTRPC();
+  const { data: owner } = useSession();
+  const session = useSessionActions();
+  const logout = useMutation(trpc.auth.logout.mutationOptions({ onSuccess: session.forget }));
+  const logoutAll = useMutation(trpc.auth.logoutAll.mutationOptions({ onSuccess: session.forget }));
+  const busy = logout.isPending || logoutAll.isPending;
+  const error = logout.error ?? logoutAll.error;
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm">
+      <h2 className="text-lg font-bold">Account</h2>
+      <p className="text-muted-foreground">Signed in as {owner?.email}</p>
+      <Button tone="quiet" disabled={busy} onClick={() => logout.mutate()}>
+        Sign out
+      </Button>
+      <Button tone="quiet" disabled={busy} onClick={() => logoutAll.mutate()}>
+        Sign out of all devices
+      </Button>
+      {error ? <Notice tone="crit">{errorMessage(error)}</Notice> : null}
+    </section>
+  );
+}
+
+function ChangePassword() {
+  const trpc = useTRPC();
+  const { data: owner } = useSession();
+  const change = useMutation(trpc.auth.changePassword.mutationOptions());
+  const [mismatch, setMismatch] = useState(false);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const element = event.currentTarget;
+    const form = new FormData(element);
+    const newPassword = String(form.get("new"));
+    const matches = newPassword === form.get("again");
+    setMismatch(!matches);
+    change.reset();
+    if (!matches) return;
+    change.mutate({ currentPassword: String(form.get("current")), newPassword }, { onSuccess: () => element.reset() });
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-sm">
+      <h2 className="text-lg font-bold">Change password</h2>
+      {/* Tells password managers which account this is for. */}
+      <input type="text" name="username" autoComplete="username" value={owner?.email ?? ""} readOnly hidden />
+      <Field label="Current password" name="current" type="password" autoComplete="current-password" required />
+      <Field
+        label="New password"
+        name="new"
+        type="password"
+        autoComplete="new-password"
+        minLength={12}
+        maxLength={200}
+        hint="At least 12 characters. Your other devices will be signed out."
+        required
+      />
+      <Field label="New password again" name="again" type="password" autoComplete="new-password" required />
+      {mismatch ? <Notice tone="crit">The new passwords don't match.</Notice> : null}
+      {change.isError ? <Notice tone="crit">{errorMessage(change.error)}</Notice> : null}
+      {change.isSuccess ? <Notice tone="good">Password changed.</Notice> : null}
+      <Button type="submit" disabled={change.isPending}>
+        Change password
+      </Button>
+    </form>
+  );
+}
