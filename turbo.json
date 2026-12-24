@@ -3,8 +3,11 @@
   "tasks": {
     "dev": { "cache": false, "persistent": true },
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
-    "test": {},
-    "typecheck": {},
-    "lint": {}
+    // Matches no package script. It lets the checks below see changes in workspace
+    // dependencies without waiting for those packages' own checks to finish.
+    "transit": { "dependsOn": ["^transit"] },
+    "test": { "dependsOn": ["transit"] },
+    "typecheck": { "dependsOn": ["transit"] },
+    "lint": { "dependsOn": ["transit"] }
   }
 }
