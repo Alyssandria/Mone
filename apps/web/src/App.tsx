@@ -1,9 +1,9 @@
 import { Route, Routes } from "react-router";
+import { AppShell } from "./components/AppShell";
 import { ActivityScreen } from "./screens/ActivityScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { PlanScreen } from "./screens/PlanScreen";
 import { WalletsScreen } from "./screens/WalletsScreen";
-import { AppShell } from "./shell/AppShell";
 
 export function App() {
   return (
