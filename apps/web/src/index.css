@@ -1,41 +1,69 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-/* Color roles as CSS variables from day one, so dark mode can swap them in one place later. */
+/* Without this, `dark:` styles in shadcn components follow the device before Mone has a dark theme. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Color roles as CSS variables from day one, so dark mode can swap them in one place later.
+ * The names are shadcn's, so its components work unchanged: `primary` is Mone's blue,
+ * and `accent` is the pale tint behind hovered and selected items.
+ */
 :root {
-  --bg: #f4f5f7;
+  --background: #f4f5f7;
+  --foreground: #191919;
   --card: #ffffff;
-  --ink: #191919;
-  --ink-2: #666666;
-  --ink-3: #8a8a8a;
-  --line: #ececec;
-  --accent: #2370cd;
-  --accent-soft: #e8f1fc;
-  --good: #0aac23;
+  --card-foreground: #191919;
+  --popover: #ffffff;
+  --popover-foreground: #191919;
+  --primary: #2370cd;
+  --primary-foreground: #ffffff;
+  --secondary: #ececec;
+  --secondary-foreground: #191919;
+  --muted: #ececec;
+  --muted-foreground: #666666;
+  --accent: #e8f1fc;
+  --accent-foreground: #2370cd;
+  --destructive: #b42324;
+  --border: #ececec;
+  --input: #ececec;
+  --ring: #2370cd;
+  /* Mone's own roles: shadcn has no name for success. */
   --good-ink: #006c10;
   --good-soft: #e9f8ec;
-  --crit: #dc3c3d;
-  --crit-ink: #b42324;
-  --crit-soft: #fdecec;
 }
 
 @theme inline {
-  --color-bg: var(--bg);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
-  --color-ink-3: var(--ink-3);
-  --color-line: var(--line);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-good: var(--good);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-good-ink: var(--good-ink);
   --color-good-soft: var(--good-soft);
-  --color-crit: var(--crit);
-  --color-crit-ink: var(--crit-ink);
-  --color-crit-soft: var(--crit-soft);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-sans);
 }
 
-body {
-  @apply bg-bg text-ink font-sans antialiased;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
 }

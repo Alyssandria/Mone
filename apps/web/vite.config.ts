@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   const { PORT = "3000" } = loadEnv(mode, "../api", "PORT");
   return {
     plugins: [react(), tailwindcss()],
+    resolve: { tsconfigPaths: true },
     server: {
       // Same-origin API in development, as in production (ADR 0007: the session cookie stays first-party).
       proxy: { "/trpc": `http://localhost:${PORT}` },

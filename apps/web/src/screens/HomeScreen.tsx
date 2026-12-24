@@ -27,6 +27,6 @@ function ConnectionStatus() {
 }
 
 function StatusLine({ tone, children }: { tone: "muted" | "good" | "crit"; children: React.ReactNode }) {
-  const style = { muted: "bg-card text-ink-2", good: "bg-good-soft text-good-ink", crit: "bg-crit-soft text-crit-ink" }[tone];
+  const style = { muted: "bg-card text-muted-foreground", good: "bg-good-soft text-good-ink", crit: "bg-destructive/10 text-destructive" }[tone];
   return <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${style}`}>{children}</p>;
 }
