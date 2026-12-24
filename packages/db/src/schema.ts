@@ -1,2 +1,28 @@
-// Tables are added by the tickets that need them (wallets, entries, sessions, …).
-export {};
+import { integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+const instant = (name: string) => timestamp(name, { withTimezone: true });
+
+/** The single owner of this Mone. Created by the setup command, never by a sign-up. */
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: instant("created_at").notNull(),
+}).enableRLS();
+
+/** One signed-in device. Holds only the token's hash, so a leaked table can't be used to sign in. */
+export const sessions = pgTable("sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: instant("expires_at").notNull(),
+  lastUsedAt: instant("last_used_at").notNull(),
+}).enableRLS();
+
+/** Login attempts since the last success, counted per email and per IP address in 15-minute windows. */
+export const loginAttempts = pgTable("login_attempts", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  windowStartedAt: instant("window_started_at").notNull(),
+}).enableRLS();
