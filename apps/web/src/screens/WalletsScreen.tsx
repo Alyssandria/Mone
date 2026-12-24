@@ -2,9 +2,10 @@ import { formatPesos, type Money } from "@mone/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
+import { Alert } from "../components/ui/alert";
+import { Button } from "../components/ui/button";
 import { errorMessage } from "../session";
 import { useTRPC } from "../trpc";
-import { Button, Notice } from "../ui/form";
 import { WalletSheet } from "../wallets/WalletSheet";
 import type { Wallet, WalletList } from "../wallets/wallet";
 import { ScreenHeader } from "./ScreenHeader";
@@ -19,20 +20,16 @@ export function WalletsScreen() {
       <ScreenHeader
         title="Wallets"
         action={
-          <button
-            type="button"
-            onClick={() => setSheet("add")}
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 font-semibold text-primary"
-          >
-            <Plus size={18} aria-hidden /> Add wallet
-          </button>
+          <Button variant="link" className="text-base font-semibold" onClick={() => setSheet("add")}>
+            <Plus className="size-4.5" aria-hidden /> Add wallet
+          </Button>
         }
       />
       {list.isPending ? <p className="p-6 text-center text-muted-foreground">Loading your wallets…</p> : null}
       {list.isError ? (
         <>
-          <Notice tone="crit">{errorMessage(list.error)}</Notice>
-          <Button tone="quiet" onClick={() => list.refetch()}>
+          <Alert variant="destructive">{errorMessage(list.error)}</Alert>
+          <Button variant="outline" size="xl" onClick={() => list.refetch()}>
             Try again
           </Button>
         </>
@@ -123,19 +120,19 @@ function Archived({ wallets }: { wallets: Wallet[] }) {
             <span className="tabular-nums text-muted-foreground">
               <Amount value={wallet.balance} />
             </span>
-            <button
-              type="button"
+            <Button
+              variant="link"
+              className="text-base font-semibold"
               aria-label={`Restore ${wallet.name}`}
               disabled={restore.isPending}
               onClick={() => restore.mutate({ id: wallet.id })}
-              className="rounded-lg px-2 py-1 font-semibold text-primary disabled:opacity-60"
             >
               Restore
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
-      {restore.isError ? <Notice tone="crit">{errorMessage(restore.error)}</Notice> : null}
+      {restore.isError ? <Alert variant="destructive">{errorMessage(restore.error)}</Alert> : null}
     </details>
   );
 }

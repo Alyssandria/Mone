@@ -1,10 +1,14 @@
 import { MAX_WALLET_NAME_LENGTH, formatPesos, parsePesos, type Money } from "@mone/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { TextField } from "../components/TextField";
+import { Alert } from "../components/ui/alert";
+import { Button } from "../components/ui/button";
+import { Checkbox } from "../components/ui/checkbox";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "../components/ui/field";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../components/ui/sheet";
 import { errorMessage } from "../session";
 import { useTRPC } from "../trpc";
-import { Button, Field, Notice } from "../ui/form";
-import { Sheet } from "../ui/Sheet";
 import type { Wallet } from "./wallet";
 
 /** Adds a Wallet, or edits and archives the one given. */
@@ -32,42 +36,56 @@ export function WalletSheet({ wallet, onClose }: { wallet?: Wallet; onClose: () 
   }
 
   return (
-    <Sheet title={wallet ? "Edit wallet" : "Add wallet"} onClose={onClose}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Field
-          label="Name"
-          name="name"
-          defaultValue={wallet?.name}
-          maxLength={MAX_WALLET_NAME_LENGTH}
-          pattern=".*\S.*"
-          title="Enter a name"
-          autoComplete="off"
-          required
-        />
-        <Field
-          label="Opening balance"
-          name="openingBalance"
-          defaultValue={wallet ? formatPesos(wallet.openingBalance) : undefined}
-          inputMode="decimal"
-          placeholder="₱0.00"
-          autoComplete="off"
-          hint={wallet ? "Changing this moves the balance by the same amount." : "What's in it right now. Mone counts from here."}
-          required
-        />
-        <label className="flex items-start gap-3">
-          <input type="checkbox" name="savings" defaultChecked={wallet?.savings} className="mt-1 size-5 accent-primary" />
-          <span>
-            <span className="block text-sm font-semibold">Savings wallet</span>
-            <span className="block text-sm text-muted-foreground">Its money is never counted as spendable.</span>
-          </span>
-        </label>
-        {badAmount ? <Notice tone="crit">Enter an amount like 1,234.50.</Notice> : null}
-        {save.isError ? <Notice tone="crit">{errorMessage(save.error)}</Notice> : null}
-        <Button type="submit" disabled={save.isPending}>
-          {wallet ? "Save changes" : "Add wallet"}
-        </Button>
-      </form>
-      {wallet ? <ArchiveWallet wallet={wallet} onArchived={onSuccess} /> : null}
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <SheetContent side="bottom">
+        <SheetHeader className="pb-0">
+          <SheetTitle className="text-lg font-bold">{wallet ? "Edit wallet" : "Add wallet"}</SheetTitle>
+        </SheetHeader>
+        <div className="flex flex-col gap-4 px-4 pb-8">
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            <TextField
+              label="Name"
+              name="name"
+              defaultValue={wallet?.name}
+              maxLength={MAX_WALLET_NAME_LENGTH}
+              pattern=".*\S.*"
+              title="Enter a name"
+              autoComplete="off"
+              required
+            />
+            <TextField
+              label="Opening balance"
+              name="openingBalance"
+              defaultValue={wallet ? formatPesos(wallet.openingBalance) : undefined}
+              inputMode="decimal"
+              placeholder="₱0.00"
+              autoComplete="off"
+              hint={wallet ? "Changing this moves the balance by the same amount." : "What's in it right now. Mone counts from here."}
+              required
+            />
+            <Field orientation="horizontal">
+              <Checkbox id="savings" name="savings" defaultChecked={wallet?.savings ?? false} aria-describedby="savings-hint" />
+              <FieldContent>
+                <FieldLabel htmlFor="savings" className="font-semibold">
+                  Savings wallet
+                </FieldLabel>
+                <FieldDescription id="savings-hint">Its money is never counted as spendable.</FieldDescription>
+              </FieldContent>
+            </Field>
+            {badAmount ? <Alert variant="destructive">Enter an amount like 1,234.50.</Alert> : null}
+            {save.isError ? <Alert variant="destructive">{errorMessage(save.error)}</Alert> : null}
+            <Button type="submit" size="xl" disabled={save.isPending}>
+              {wallet ? "Save changes" : "Add wallet"}
+            </Button>
+          </form>
+          {wallet ? <ArchiveWallet wallet={wallet} onArchived={onSuccess} /> : null}
+        </div>
+      </SheetContent>
     </Sheet>
   );
 }
@@ -79,7 +97,7 @@ function ArchiveWallet({ wallet, onArchived }: { wallet: Wallet; onArchived: () 
 
   if (!confirming) {
     return (
-      <Button tone="quiet" onClick={() => setConfirming(true)}>
+      <Button variant="outline" size="xl" onClick={() => setConfirming(true)}>
         Archive wallet
       </Button>
     );
@@ -90,11 +108,11 @@ function ArchiveWallet({ wallet, onArchived }: { wallet: Wallet; onArchived: () 
         {wallet.name} and its {formatPesos(wallet.balance)} will leave your list and totals. Its history is kept, and you can
         restore it any time.
       </p>
-      {archive.isError ? <Notice tone="crit">{errorMessage(archive.error)}</Notice> : null}
-      <Button disabled={archive.isPending} onClick={() => archive.mutate({ id: wallet.id })}>
+      {archive.isError ? <Alert variant="destructive">{errorMessage(archive.error)}</Alert> : null}
+      <Button size="xl" disabled={archive.isPending} onClick={() => archive.mutate({ id: wallet.id })}>
         Archive {wallet.name}
       </Button>
-      <Button tone="quiet" onClick={() => setConfirming(false)}>
+      <Button variant="outline" size="xl" onClick={() => setConfirming(false)}>
         Keep it
       </Button>
     </div>
