@@ -1,5 +1,7 @@
 import { Route, Routes } from "react-router";
 import { AppLayout } from "./components/AppLayout";
+import { Alert } from "./components/ui/alert";
+import { Button } from "./components/ui/button";
 import { ActivityScreen } from "./screens/ActivityScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { PlanScreen } from "./screens/PlanScreen";
@@ -7,7 +9,6 @@ import { SettingsScreen } from "./screens/SettingsScreen";
 import { SignInScreen } from "./screens/SignInScreen";
 import { WalletsScreen } from "./screens/WalletsScreen";
 import { errorMessage, useSession } from "./session";
-import { Button, Notice } from "./ui/form";
 
 export function App() {
   const session = useSession();
@@ -16,8 +17,8 @@ export function App() {
   if (session.data === undefined) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-5">
-        <Notice tone="crit">{errorMessage(session.error)}</Notice>
-        <Button onClick={() => session.refetch()}>Try again</Button>
+        <Alert variant="destructive">{errorMessage(session.error)}</Alert>
+        <Button size="xl" onClick={() => session.refetch()}>Try again</Button>
       </main>
     );
   }

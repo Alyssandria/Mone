@@ -1,9 +1,11 @@
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@mone/core";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { TextField } from "../components/TextField";
+import { Alert } from "../components/ui/alert";
+import { Button } from "../components/ui/button";
 import { errorMessage, useSession, useSessionActions } from "../session";
 import { useTRPC } from "../trpc";
-import { Button, Field, Notice } from "../ui/form";
 import { ScreenHeader } from "./ScreenHeader";
 
 export function SettingsScreen() {
@@ -31,13 +33,13 @@ function Devices() {
     <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm">
       <h2 className="text-lg font-bold">Account</h2>
       <p className="text-muted-foreground">Signed in as {owner?.email}</p>
-      <Button tone="quiet" disabled={busy} onClick={() => logout.mutate()}>
+      <Button variant="outline" size="xl" disabled={busy} onClick={() => logout.mutate()}>
         Sign out
       </Button>
-      <Button tone="quiet" disabled={busy} onClick={() => logoutAll.mutate()}>
+      <Button variant="outline" size="xl" disabled={busy} onClick={() => logoutAll.mutate()}>
         Sign out of all devices
       </Button>
-      {error ? <Notice tone="crit">{errorMessage(error)}</Notice> : null}
+      {error ? <Alert variant="destructive">{errorMessage(error)}</Alert> : null}
     </section>
   );
 }
@@ -65,8 +67,8 @@ function ChangePassword() {
       <h2 className="text-lg font-bold">Change password</h2>
       {/* Tells password managers which account this is for. */}
       <input type="text" name="username" autoComplete="username" value={owner?.email ?? ""} readOnly hidden />
-      <Field label="Current password" name="current" type="password" autoComplete="current-password" required />
-      <Field
+      <TextField label="Current password" name="current" type="password" autoComplete="current-password" required />
+      <TextField
         label="New password"
         name="new"
         type="password"
@@ -76,11 +78,11 @@ function ChangePassword() {
         hint={`At least ${MIN_PASSWORD_LENGTH} characters. Your other devices will be signed out.`}
         required
       />
-      <Field label="New password again" name="again" type="password" autoComplete="new-password" required />
-      {mismatch ? <Notice tone="crit">The new passwords don't match.</Notice> : null}
-      {change.isError ? <Notice tone="crit">{errorMessage(change.error)}</Notice> : null}
-      {change.isSuccess ? <Notice tone="good">Password changed.</Notice> : null}
-      <Button type="submit" disabled={change.isPending}>
+      <TextField label="New password again" name="again" type="password" autoComplete="new-password" required />
+      {mismatch ? <Alert variant="destructive">The new passwords don't match.</Alert> : null}
+      {change.isError ? <Alert variant="destructive">{errorMessage(change.error)}</Alert> : null}
+      {change.isSuccess ? <Alert variant="success" role="status">Password changed.</Alert> : null}
+      <Button type="submit" size="xl" disabled={change.isPending}>
         Change password
       </Button>
     </form>

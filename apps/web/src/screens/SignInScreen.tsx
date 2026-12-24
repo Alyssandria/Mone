@@ -1,8 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import type { FormEvent } from "react";
+import { TextField } from "../components/TextField";
+import { Alert } from "../components/ui/alert";
+import { Button } from "../components/ui/button";
 import { errorMessage, useSessionActions } from "../session";
 import { useTRPC } from "../trpc";
-import { Button, Field, Notice } from "../ui/form";
 
 export function SignInScreen() {
   const trpc = useTRPC();
@@ -22,10 +24,10 @@ export function SignInScreen() {
         <h1 className="mt-4 text-2xl font-bold tracking-tight">Sign in</h1>
       </div>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <Field label="Email" name="email" type="email" autoComplete="username" required autoFocus />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" required />
-        {login.isError ? <Notice tone="crit">{errorMessage(login.error)}</Notice> : null}
-        <Button type="submit" disabled={login.isPending}>
+        <TextField label="Email" name="email" type="email" autoComplete="username" required autoFocus />
+        <TextField label="Password" name="password" type="password" autoComplete="current-password" required />
+        {login.isError ? <Alert variant="destructive">{errorMessage(login.error)}</Alert> : null}
+        <Button type="submit" size="xl" disabled={login.isPending}>
           {login.isPending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
