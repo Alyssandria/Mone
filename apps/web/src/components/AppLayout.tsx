@@ -12,7 +12,7 @@ const NAV: NavItem[] = [
 ];
 
 /** Bottom tab bar with a central Add button on phones; sidebar on wide screens (≥ 900px). */
-export function AppShell() {
+export function AppLayout() {
   return (
     <div className="min-h-dvh min-[900px]:grid min-[900px]:grid-cols-[240px_1fr]">
       <aside className="hidden min-[900px]:flex flex-col gap-0.5 sticky top-0 h-dvh border-r border-border bg-card px-3.5 py-5">
