@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { sql } from "./index";
+import { sql } from "../src/index";
 import { createTestDatabase, type TestDatabase } from "./testing";
 
 let database: TestDatabase;

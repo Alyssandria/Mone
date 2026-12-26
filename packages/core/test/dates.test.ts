@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarDate } from "./index";
+import { calendarDate } from "../src/index";
 
 describe("calendarDate: the date on the calendar at a moment, which depends on where you are", () => {
   it.each([
