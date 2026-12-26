@@ -1,5 +1,5 @@
-import { createWalletInput, updateWalletInput, walletId } from "../schemas/wallets";
-import { archiveWallet, createWallet, listWallets, restoreWallet, updateWallet } from "../services/wallets";
+import { createWalletInput, reorderWalletsInput, updateWalletInput, walletId } from "../schemas/wallets";
+import { archiveWallet, createWallet, listWallets, reorderWallets, restoreWallet, updateWallet } from "../services/wallets";
 import { protectedProcedure, router } from "../trpc/init";
 
 export const walletsRouter = router({
@@ -8,6 +8,8 @@ export const walletsRouter = router({
   create: protectedProcedure.input(createWalletInput).mutation(({ ctx, input }) => createWallet(ctx, input)),
 
   update: protectedProcedure.input(updateWalletInput).mutation(({ ctx, input }) => updateWallet(ctx, input)),
+
+  reorder: protectedProcedure.input(reorderWalletsInput).mutation(({ ctx, input }) => reorderWallets(ctx, input.ids)),
 
   archive: protectedProcedure.input(walletId).mutation(({ ctx, input }) => archiveWallet(ctx, input.id)),
 
