@@ -8,5 +8,6 @@ export const DEFAULT_TIME_ZONE = "Asia/Manila";
 export function calendarDate(instant: Date, timeZone: string): CalendarDate {
   // Canadian English is the locale that writes dates as YYYY-MM-DD.
   const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- this locale's format is what CalendarDate means
   return format.format(instant) as CalendarDate;
 }

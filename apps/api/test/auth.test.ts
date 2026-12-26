@@ -45,8 +45,8 @@ describe("without a session", () => {
   const everythingElse = Object.keys(appRouter._def.procedures).filter((path) => path !== "auth.login");
 
   it.each(everythingElse)("%s is refused", async (path) => {
-    const [area, procedure] = path.split(".") as [string, string];
-    // Cast because the caller's types only allow procedure names known in advance.
+    const [area = "", procedure = ""] = path.split(".");
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller's types only allow procedure names known in advance
     const api = device() as unknown as Record<string, Record<string, (input?: unknown) => Promise<unknown>>>;
 
     await expect(api[area]?.[procedure]?.()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
