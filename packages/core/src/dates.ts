@@ -11,3 +11,15 @@ export function calendarDate(instant: Date, timeZone: string): CalendarDate {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- this locale's format is what CalendarDate means
   return format.format(instant) as CalendarDate;
 }
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Whether the text is a real day written YYYY-MM-DD, so not February 30. Such dates compare correctly with < and >. */
+export function isCalendarDate(text: string): text is CalendarDate {
+  if (!DATE_PATTERN.test(text)) {
+    return false;
+  }
+  // An impossible day either isn't a date at all or rolls over into the next month.
+  const midnight = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(midnight.getTime()) && midnight.toISOString().startsWith(text);
+}
