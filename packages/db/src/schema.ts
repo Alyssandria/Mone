@@ -56,3 +56,20 @@ export const categories = pgTable("categories", {
   createdAt: instant("created_at").notNull(),
   archivedAt: instant("archived_at"),
 }).enableRLS();
+
+/** Money moving in or out of a Wallet. The amount is always positive; the kind says which way it went. */
+export const entries = pgTable("entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind").$type<CategoryKind>().notNull(),
+  walletId: uuid("wallet_id")
+    .notNull()
+    .references(() => wallets.id),
+  categoryId: uuid("category_id")
+    .notNull()
+    .references(() => categories.id),
+  amount: bigint("amount", { mode: "number" }).$type<Money>().notNull(),
+  date: date("date", { mode: "string" }).$type<CalendarDate>().notNull(),
+  note: text("note"),
+  /** When it was logged, which can be days after its date. Only for ordering. */
+  createdAt: instant("created_at").notNull(),
+}).enableRLS();
