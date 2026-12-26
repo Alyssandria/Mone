@@ -6,6 +6,8 @@ import { Alert } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { errorMessage } from "../session";
 import { useTRPC } from "../trpc";
+import { CardSwatch } from "../wallets/WalletCard";
+import { WalletCarousel } from "../wallets/WalletCarousel";
 import { WalletSheet } from "../wallets/WalletSheet";
 import type { Wallet, WalletList } from "../wallets/wallet";
 import { ScreenHeader } from "./ScreenHeader";
@@ -35,13 +37,16 @@ export function WalletsScreen() {
         </>
       ) : null}
       {list.data ? (
-        <div className="grid items-start gap-4 min-[900px]:grid-cols-[1fr_2fr]">
-          <Totals totals={list.data.totals} />
-          <div className="flex flex-col gap-4">
-            <Wallets wallets={list.data.wallets} onOpen={setSheet} />
-            {list.data.archived.length > 0 ? <Archived wallets={list.data.archived} /> : null}
+        <>
+          {list.data.wallets.length > 0 ? <WalletCarousel wallets={list.data.wallets} onOpen={setSheet} /> : null}
+          <div className="grid grid-cols-1 items-start gap-4 min-[900px]:grid-cols-[1fr_2fr]">
+            <Totals totals={list.data.totals} />
+            <div className="flex flex-col gap-4">
+              <Wallets wallets={list.data.wallets} onOpen={setSheet} />
+              {list.data.archived.length > 0 ? <Archived wallets={list.data.archived} /> : null}
+            </div>
           </div>
-        </div>
+        </>
       ) : null}
       {sheet ? (
         <WalletSheet {...(sheet === "add" ? {} : { wallet: sheet })} onClose={() => setSheet(undefined)} />
@@ -84,6 +89,7 @@ function Wallets({ wallets, onOpen }: { wallets: Wallet[]; onOpen: (wallet: Wall
       {wallets.map((wallet) => (
         <li key={wallet.id}>
           <button type="button" onClick={() => onOpen(wallet)} className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-background">
+            <CardSwatch style={wallet.card.style} className="h-7 w-11" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{wallet.name}</span>
               {wallet.balance < 0 ? (

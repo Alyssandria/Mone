@@ -28,7 +28,7 @@ export function AppLayout() {
         </div>
       </aside>
 
-      <div className="flex min-h-dvh flex-col">
+      <div className="flex min-h-dvh min-w-0 flex-col">
         <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-4 px-4 pb-6 pt-2 min-[900px]:px-8">
           <Outlet />
         </main>
