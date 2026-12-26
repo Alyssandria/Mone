@@ -8,7 +8,9 @@ type WithDatabase = { db: Database };
 type WithClock = WithDatabase & { now: () => Date };
 
 function foundWallet([wallet]: { id: string }[]) {
-  if (!wallet) throw new TRPCError({ code: "NOT_FOUND", message: "That wallet doesn't exist." });
+  if (!wallet) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "That wallet doesn't exist." });
+  }
   return wallet;
 }
 

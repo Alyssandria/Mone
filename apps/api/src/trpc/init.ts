@@ -13,6 +13,8 @@ export const publicProcedure = t.procedure;
 /** Requires a signed-in owner. The default for every procedure. */
 export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
   const session = await findSession(ctx);
-  if (!session) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign in to continue." });
+  if (!session) {
+    throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign in to continue." });
+  }
   return next({ ctx: { session } });
 });

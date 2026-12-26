@@ -58,7 +58,9 @@ function ChangePassword() {
     const matches = newPassword === form.get("again");
     setMismatch(!matches);
     change.reset();
-    if (!matches) return;
+    if (!matches) {
+      return;
+    }
     change.mutate({ currentPassword: String(form.get("current")), newPassword }, { onSuccess: () => element.reset() });
   }
 

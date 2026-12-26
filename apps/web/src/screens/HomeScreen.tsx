@@ -26,8 +26,12 @@ function ConnectionStatus() {
   const trpc = useTRPC();
   const ping = useQuery(trpc.health.ping.queryOptions());
 
-  if (ping.isPending) return <StatusLine tone="muted">Checking the connection…</StatusLine>;
-  if (ping.isError) return <StatusLine tone="crit">Can't reach the API. Is it running (pnpm dev)?</StatusLine>;
+  if (ping.isPending) {
+    return <StatusLine tone="muted">Checking the connection…</StatusLine>;
+  }
+  if (ping.isError) {
+    return <StatusLine tone="crit">Can't reach the API. Is it running (pnpm dev)?</StatusLine>;
+  }
   return (
     <StatusLine tone="good">
       API connected · Database {ping.data.database} · Today: {ping.data.today}

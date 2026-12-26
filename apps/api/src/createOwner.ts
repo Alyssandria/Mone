@@ -10,7 +10,9 @@ import { loadEnv } from "./env";
 let hidden = false;
 const output = new Writable({
   write(chunk, _encoding, done) {
-    if (!hidden) process.stdout.write(chunk);
+    if (!hidden) {
+      process.stdout.write(chunk);
+    }
     done();
   },
 });
@@ -23,8 +25,12 @@ async function ask(question: string, { hide = false } = {}): Promise<string> {
   hidden = hide;
   const line = await lines.next();
   hidden = false;
-  if (hide) process.stdout.write("\n");
-  if (line.done) throw new Error("Cancelled.");
+  if (hide) {
+    process.stdout.write("\n");
+  }
+  if (line.done) {
+    throw new Error("Cancelled.");
+  }
   return line.value;
 }
 
@@ -32,7 +38,9 @@ const { db, close } = createDatabase(loadEnv().DATABASE_URL);
 try {
   const email = await ask("Email: ");
   const password = await ask(`Password (at least ${MIN_PASSWORD_LENGTH} characters, hidden): `, { hide: true });
-  if ((await ask("Same password again: ", { hide: true })) !== password) throw new Error("The passwords don't match.");
+  if ((await ask("Same password again: ", { hide: true })) !== password) {
+    throw new Error("The passwords don't match.");
+  }
   await createOwner({ db, now: () => new Date() }, { email, password });
   console.log("Done. You can now sign in to Mone.");
 } catch (error) {
