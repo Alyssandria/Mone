@@ -22,6 +22,13 @@
       "when": 1798266884258,
       "tag": "0002_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798271435977,
+      "tag": "0003_wallet_cards",
+      "breakpoints": true
     }
   ]
 }
