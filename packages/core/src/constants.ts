@@ -6,3 +6,5 @@ export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 200;
 
 export const MAX_WALLET_NAME_LENGTH = 50;
+
+export const MAX_CATEGORY_NAME_LENGTH = 30;
