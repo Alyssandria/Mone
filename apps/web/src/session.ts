@@ -1,20 +1,20 @@
-import { MutationCache, QueryCache, QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
-import { TRPCClientError } from "@trpc/client";
+import { MutationCache, QueryCache, QueryClient, matchQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isTRPCClientError } from "@trpc/client";
 import type { AppRouter } from "@mone/api";
 import { useTRPCClient } from "./trpc";
 
-const SESSION_KEY = ["session"];
+const SESSION_QUERY_KEY = ["session"];
 
-// Cast because instanceof can't tell which router an error came from. This app only calls ours.
+// Naming AppRouter is a claim, not a check: an error doesn't say which router sent it. This app only calls ours.
 const apiErrorCode = (error: unknown) =>
-  error instanceof TRPCClientError ? (error as TRPCClientError<AppRouter>).data?.code : undefined;
+  isTRPCClientError<AppRouter>(error) ? error.data?.code : undefined;
 
 const isSignedOut = (error: unknown) => apiErrorCode(error) === "UNAUTHORIZED";
 
 /** Forgets everything loaded for the owner, which brings up the sign-in screen. */
 function forgetSession(queryClient: QueryClient) {
-  queryClient.setQueryData(SESSION_KEY, null);
-  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+  queryClient.setQueryData(SESSION_QUERY_KEY, null);
+  queryClient.removeQueries({ predicate: (query) => !matchQuery({ queryKey: SESSION_QUERY_KEY }, query) });
 }
 
 /** Any call refused for lack of a session (expired, or ended from another device) signs this browser out. */
@@ -34,7 +34,7 @@ export function createQueryClient(): QueryClient {
 export function useSession() {
   const api = useTRPCClient();
   return useQuery({
-    queryKey: SESSION_KEY,
+    queryKey: SESSION_QUERY_KEY,
     queryFn: () =>
       api.auth.me.query().catch((error: unknown) => {
         if (isSignedOut(error)) return null;
@@ -46,7 +46,7 @@ export function useSession() {
 export function useSessionActions() {
   const queryClient = useQueryClient();
   return {
-    refresh: () => queryClient.invalidateQueries({ queryKey: SESSION_KEY }),
+    refresh: () => queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }),
     forget: () => forgetSession(queryClient),
   };
 }
