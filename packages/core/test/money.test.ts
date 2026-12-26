@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { addMoney, formatPesos, parsePesos, splitMoney, subtractMoney, type Money } from "../src/index";
+import { addMoney, formatPesos, money, parsePesos, splitMoney, subtractMoney } from "../src/index";
 
-const m = (centavos: number) => centavos as Money;
+const m = money;
+
+describe("money: only whole centavos count as Money", () => {
+  it.each([1234, 0, -73900])("accepts %d", (centavos) => {
+    expect(money(centavos)).toBe(centavos);
+  });
+
+  it.each([12.5, NaN, Infinity, 2 ** 53])("rejects %d", (centavos) => {
+    expect(() => money(centavos)).toThrow(/whole number of centavos/i);
+  });
+});
 
 describe("parsePesos: what the user types becomes centavos", () => {
   it.each([

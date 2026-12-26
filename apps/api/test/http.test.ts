@@ -1,4 +1,3 @@
-import type { AddressInfo } from "node:net";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { createApp } from "../src/app";
 import { OWNER, setUpApi } from "./testing";
@@ -10,7 +9,11 @@ async function startServer({ secureCookies = true } = {}) {
   const server = createApp({ db: mone.db, now: mone.now, secureCookies }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   onTestFinished(() => new Promise<void>((resolve) => server.close(() => resolve())));
-  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/trpc`;
+  const address = server.address();
+  if (address === null || typeof address === "string") {
+    throw new Error("The test server isn't listening on a port.");
+  }
+  const url = `http://127.0.0.1:${address.port}/trpc`;
   const post = (path: string, headers: Record<string, string>, body?: unknown) =>
     fetch(`${url}/${path}`, {
       method: "POST",
