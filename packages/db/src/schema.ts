@@ -1,4 +1,4 @@
-import type { CalendarDate, Money } from "@mone/core";
+import type { CalendarDate, CategoryColor, CategoryKind, Money } from "@mone/core";
 import { bigint, boolean, date, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
@@ -35,6 +35,18 @@ export const wallets = pgTable("wallets", {
   savings: boolean("savings").notNull(),
   openingBalance: bigint("opening_balance", { mode: "number" }).$type<Money>().notNull(),
   openedOn: date("opened_on", { mode: "string" }).$type<CalendarDate>().notNull(),
+  createdAt: instant("created_at").notNull(),
+  archivedAt: instant("archived_at"),
+}).enableRLS();
+
+/** A label that groups Expenses or Income. The migration that adds this table also adds the presets. */
+export const categories = pgTable("categories", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind").$type<CategoryKind>().notNull(),
+  name: text("name").notNull(),
+  emoji: text("emoji").notNull(),
+  color: text("color").$type<CategoryColor>().notNull(),
+  sortOrder: integer("sort_order").notNull(),
   createdAt: instant("created_at").notNull(),
   archivedAt: instant("archived_at"),
 }).enableRLS();
