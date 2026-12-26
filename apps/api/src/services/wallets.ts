@@ -1,5 +1,5 @@
-import { DEFAULT_TIME_ZONE, addMoney, calendarDate, type Money } from "@mone/core";
-import { asc, eq, isNull, max, schema, type Database } from "@mone/db";
+import { DEFAULT_TIME_ZONE, addMoney, calendarDate, money, type Money } from "@mone/core";
+import { asc, eq, isNull, max, schema, sql, type Database } from "@mone/db";
 import { TRPCError } from "@trpc/server";
 import type { z } from "zod";
 import type { createWalletInput, updateWalletInput } from "../schemas/wallets";
@@ -39,17 +39,30 @@ function totalsOf(wallets: { savings: boolean; balance: Money }[]) {
   return { all: addMoney(spendable, savings), spendable, savings };
 }
 
+/** What each Wallet's entries add up to: Income minus Expenses. Wallets without entries have no row. */
+function movedByWallet(db: Database) {
+  const { kind, amount, walletId } = schema.entries;
+  const signed = sql`case ${kind} when 'income' then ${amount} when 'expense' then -${amount} end`;
+  return db
+    .select({ walletId, total: sql`sum(${signed})`.mapWith(Number).as("total") })
+    .from(schema.entries)
+    .groupBy(walletId)
+    .as("moved");
+}
+
 export async function listWallets({ db }: WithDatabase) {
   const { id, name, savings, openingBalance, openedOn, sortOrder, createdAt, archivedAt } = schema.wallets;
   const { cardStyle, cardName, cardLastFour, cardImage } = schema.wallets;
   const card = { style: cardStyle, name: cardName, lastFour: cardLastFour, image: cardImage };
+  const moved = movedByWallet(db);
   const rows = await db
-    .select({ id, name, savings, openingBalance, openedOn, card, archivedAt })
+    .select({ id, name, savings, openingBalance, openedOn, card, archivedAt, moved: moved.total })
     .from(schema.wallets)
+    .leftJoin(moved, eq(moved.walletId, id))
     .orderBy(asc(sortOrder), asc(createdAt));
-  const all = rows.map(({ archivedAt, ...wallet }) => ({
+  const all = rows.map(({ archivedAt, moved, ...wallet }) => ({
     isArchived: archivedAt !== null,
-    wallet: { ...wallet, balance: wallet.openingBalance },
+    wallet: { ...wallet, balance: addMoney(wallet.openingBalance, money(moved ?? 0)) },
   }));
   const wallets = all.filter((row) => !row.isArchived).map((row) => row.wallet);
   const archived = all.filter((row) => row.isArchived).map((row) => row.wallet);
