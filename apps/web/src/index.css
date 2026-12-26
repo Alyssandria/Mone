@@ -32,6 +32,16 @@
   /* Mone's own roles: shadcn has no name for success. */
   --good-ink: #006c10;
   --good-soft: #e9f8ec;
+  /* One per CATEGORY_COLORS in @mone/core. */
+  --category-red: #d64545;
+  --category-orange: #e8833a;
+  --category-amber: #d9a514;
+  --category-green: #2f9e5b;
+  --category-teal: #1a9c9c;
+  --category-blue: #2370cd;
+  --category-purple: #8256d0;
+  --category-pink: #d6539a;
+  --category-gray: #7a7f87;
 }
 
 @theme inline {

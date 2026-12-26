@@ -1,6 +1,8 @@
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@mone/core";
 import { useMutation } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { TextField } from "../components/TextField";
 import { Alert } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
@@ -12,6 +14,13 @@ export function SettingsScreen() {
   return (
     <>
       <ScreenHeader title="Settings" />
+      <Link to="/settings/categories" className="flex items-center gap-3 rounded-2xl bg-card p-5 shadow-sm hover:bg-accent">
+        <span className="flex-1">
+          <span className="block text-lg font-bold">Categories</span>
+          <span className="block text-muted-foreground">Names, emoji and colors for expenses and income</span>
+        </span>
+        <ChevronRight size={18} className="text-muted-foreground" aria-hidden />
+      </Link>
       <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
         <Devices />
         <ChangePassword />
