@@ -1,5 +1,7 @@
 import { House, List, Plus, Settings, TrendingUp, WalletCards, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
+import { EntrySheet } from "../entries/EntrySheet";
 import { Button } from "./ui/button";
 
 type NavItem = { to: string; label: string; icon: LucideIcon };
@@ -13,6 +15,9 @@ const NAV: NavItem[] = [
 
 /** Bottom tab bar with a central Add button on phones; sidebar on wide screens (≥ 900px). */
 export function AppLayout() {
+  const [adding, setAdding] = useState(false);
+  const openSheet = () => setAdding(true);
+
   return (
     <div className="min-h-dvh min-[900px]:grid min-[900px]:grid-cols-[240px_1fr]">
       <aside className="hidden min-[900px]:flex flex-col gap-0.5 sticky top-0 h-dvh border-r border-border bg-card px-3.5 py-5">
@@ -20,9 +25,9 @@ export function AppLayout() {
         {NAV.map((item) => (
           <SidebarLink key={item.to} item={item} />
         ))}
-        <AddExpenseButton className="mt-3 h-auto gap-2 rounded-xl px-4 py-3 text-base font-semibold">
+        <Button onClick={openSheet} className="mt-3 h-auto gap-2 rounded-xl px-4 py-3 text-base font-semibold">
           <Plus className="size-4.5" aria-hidden /> Add expense
-        </AddExpenseButton>
+        </Button>
         <div className="mt-auto">
           <SidebarLink item={{ to: "/settings", label: "Settings", icon: Settings }} />
         </div>
@@ -40,14 +45,15 @@ export function AppLayout() {
           {NAV.slice(0, 2).map((item) => (
             <TabLink key={item.to} item={item} />
           ))}
-          <AddExpenseButton className="mb-1.5 size-13 justify-self-center rounded-[18px] shadow-lg shadow-primary/35">
+          <Button onClick={openSheet} className="mb-1.5 size-13 justify-self-center rounded-[18px] shadow-lg shadow-primary/35">
             <Plus className="size-6.5" strokeWidth={2.4} aria-label="Add expense" />
-          </AddExpenseButton>
+          </Button>
           {NAV.slice(2).map((item) => (
             <TabLink key={item.to} item={item} />
           ))}
         </nav>
       </div>
+      {adding ? <EntrySheet onClose={() => setAdding(false)} /> : null}
     </div>
   );
 }
@@ -79,14 +85,5 @@ function TabLink({ item }: { item: NavItem }) {
       <item.icon size={22} aria-hidden />
       {item.label}
     </NavLink>
-  );
-}
-
-/** Placeholder until the quick-add Expense sheet exists. */
-function AddExpenseButton({ className, children }: { className: string; children: React.ReactNode }) {
-  return (
-    <Button disabled title="Adding expenses is coming soon" className={className}>
-      {children}
-    </Button>
   );
 }

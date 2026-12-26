@@ -5,12 +5,12 @@ import {
   addMoney,
   formatPesos,
   money,
-  parsePesos,
   subtractMoney,
   type Money,
 } from "@mone/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { readAmount } from "../amount";
 import { TextField } from "../components/TextField";
 import { Alert } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
@@ -175,13 +175,4 @@ function balanceAfter(wallet: Wallet | undefined, openingBalance: Money | undefi
     return openingBalance ?? money(0);
   }
   return openingBalance === undefined ? wallet.balance : addMoney(wallet.balance, subtractMoney(openingBalance, wallet.openingBalance));
-}
-
-function readAmount(typed: string): Money | undefined {
-  try {
-    const amount = parsePesos(typed);
-    return Number.isSafeInteger(amount) ? amount : undefined;
-  } catch {
-    return undefined;
-  }
 }
