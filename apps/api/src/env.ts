@@ -11,7 +11,9 @@ export type Env = z.infer<typeof envSchema>;
 
 /** Reads apps/api/.env if there is one, and fails loudly at startup when a setting is missing. */
 export function loadEnv(): Env {
-  if (existsSync(".env")) process.loadEnvFile(".env");
+  if (existsSync(".env")) {
+    process.loadEnvFile(".env");
+  }
   const parsed = envSchema.safeParse(process.env);
   if (!parsed.success) {
     const problems = parsed.error.issues.map((issue) => `  - ${issue.path.join(".")}: ${issue.message}`).join("\n");

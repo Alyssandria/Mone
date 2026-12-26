@@ -75,20 +75,26 @@ describe("repeated failed logins", () => {
     expect(device(ip).auth.login(credentials)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
 
   it("block an email after 5 failures, even from different addresses and with the right password", async () => {
-    for (let n = 1; n <= 5; n++) await fail(WRONG, `203.0.113.${n}`);
+    for (let n = 1; n <= 5; n++) {
+      await fail(WRONG, `203.0.113.${n}`);
+    }
 
     await expect(device("203.0.113.99").auth.login(OWNER)).rejects.toMatchObject(tooMany);
   });
 
   it("block an address after 5 failures, even with different emails", async () => {
-    for (let n = 1; n <= 5; n++) await fail({ ...WRONG, email: `guess${n}@example.com` });
+    for (let n = 1; n <= 5; n++) {
+      await fail({ ...WRONG, email: `guess${n}@example.com` });
+    }
 
     await expect(device().auth.login(OWNER)).rejects.toMatchObject(tooMany);
     await expect(device("198.51.100.7").auth.login(OWNER)).resolves.not.toThrow();
   });
 
   it("are forgiven 15 minutes after the first, however often the block was hit", async () => {
-    for (let n = 1; n <= 5; n++) await fail(WRONG);
+    for (let n = 1; n <= 5; n++) {
+      await fail(WRONG);
+    }
     mone.advance({ minutes: 14 });
     await expect(device().auth.login(OWNER)).rejects.toMatchObject(tooMany);
 
@@ -98,9 +104,13 @@ describe("repeated failed logins", () => {
   });
 
   it("are forgotten after a successful login", async () => {
-    for (let n = 1; n <= 4; n++) await fail(WRONG);
+    for (let n = 1; n <= 4; n++) {
+      await fail(WRONG);
+    }
     await device().auth.login(OWNER);
-    for (let n = 1; n <= 4; n++) await fail(WRONG);
+    for (let n = 1; n <= 4; n++) {
+      await fail(WRONG);
+    }
 
     await expect(device().auth.login(OWNER)).resolves.not.toThrow();
   });

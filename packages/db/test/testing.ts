@@ -38,7 +38,9 @@ export async function createTestDatabase(): Promise<TestDatabase> {
           tx.rollback();
         })
         .catch((error: unknown) => {
-          if (error instanceof TransactionRollbackError) return;
+          if (error instanceof TransactionRollbackError) {
+            return;
+          }
           reject(error);
           throw error;
         });

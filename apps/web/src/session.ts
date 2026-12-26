@@ -20,7 +20,9 @@ function forgetSession(queryClient: QueryClient) {
 /** Any call refused for lack of a session (expired, or ended from another device) signs this browser out. */
 export function createQueryClient(): QueryClient {
   const onError = (error: unknown) => {
-    if (isSignedOut(error)) forgetSession(queryClient);
+    if (isSignedOut(error)) {
+      forgetSession(queryClient);
+    }
   };
   const queryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
@@ -37,7 +39,9 @@ export function useSession() {
     queryKey: SESSION_QUERY_KEY,
     queryFn: () =>
       api.auth.me.query().catch((error: unknown) => {
-        if (isSignedOut(error)) return null;
+        if (isSignedOut(error)) {
+          return null;
+        }
         throw error;
       }),
   });

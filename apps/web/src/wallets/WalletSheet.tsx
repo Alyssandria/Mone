@@ -29,17 +29,24 @@ export function WalletSheet({ wallet, onClose }: { wallet?: Wallet; onClose: () 
     const form = new FormData(event.currentTarget);
     const openingBalance = readAmount(String(form.get("openingBalance")));
     setBadAmount(openingBalance === undefined);
-    if (openingBalance === undefined) return;
+    if (openingBalance === undefined) {
+      return;
+    }
     const details = { name: String(form.get("name")), openingBalance, savings: form.has("savings") };
-    if (wallet) update.mutate({ id: wallet.id, ...details });
-    else create.mutate(details);
+    if (wallet) {
+      update.mutate({ id: wallet.id, ...details });
+    } else {
+      create.mutate(details);
+    }
   }
 
   return (
     <Sheet
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) {
+          onClose();
+        }
       }}
     >
       <SheetContent side="bottom">

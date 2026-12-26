@@ -30,7 +30,9 @@ export async function startSession({ db, now, sessionCookie }: SessionContext, u
 /** The signed-in device making this request, if any. Using a session renews it, at most once a day. */
 export async function findSession({ db, now, sessionCookie }: SessionContext): Promise<Session | undefined> {
   const token = sessionCookie.read();
-  if (!token) return undefined;
+  if (!token) {
+    return undefined;
+  }
   const { sessions, users } = schema;
   const at = now();
   const [session] = await db
@@ -38,7 +40,9 @@ export async function findSession({ db, now, sessionCookie }: SessionContext): P
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, at)));
-  if (!session) return undefined;
+  if (!session) {
+    return undefined;
+  }
 
   if (at.getTime() - session.lastUsedAt.getTime() >= DAY_MS) {
     const expiresAt = expiryFrom(at);
