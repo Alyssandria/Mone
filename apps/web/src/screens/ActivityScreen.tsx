@@ -10,6 +10,7 @@ import { TextField } from "../components/TextField";
 import { Alert } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { dayLabel, formatDay } from "../dates";
+import { EntryDetails } from "../entries/EntryDetails";
 import { errorMessage } from "../session";
 import { useTRPC } from "../trpc";
 import { useDebounced } from "../useDebounced";
@@ -28,6 +29,7 @@ export function ActivityScreen() {
   const [kind, setKind] = useState<EntryKind | "all">("all");
   const [walletId, setWalletId] = useState("");
   const [typed, setTyped] = useState("");
+  const [openId, setOpenId] = useState<string>();
   const search = useDebounced(typed.trim());
   const today = calendarDate(new Date(), DEFAULT_TIME_ZONE);
 
@@ -83,7 +85,7 @@ export function ActivityScreen() {
       {pages ? (
         <div className={`flex flex-col gap-4 ${activity.isPlaceholderData ? "opacity-60" : ""}`}>
           {joinDays(pages).map((day) => (
-            <Day key={day.date} day={day} today={today} />
+            <Day key={day.date} day={day} today={today} onOpen={setOpenId} />
           ))}
         </div>
       ) : null}
@@ -97,6 +99,7 @@ export function ActivityScreen() {
           Show more
         </Button>
       ) : null}
+      {openId ? <EntryDetails id={openId} onClose={() => setOpenId(undefined)} /> : null}
     </>
   );
 }
@@ -141,7 +144,7 @@ function CutoffSummary({ cutoff, totals, today, onPick }: CutoffSummaryProps) {
   );
 }
 
-function Day({ day, today }: { day: ActivityDay; today: CalendarDate }) {
+function Day({ day, today, onOpen }: { day: ActivityDay; today: CalendarDate; onOpen: (id: string) => void }) {
   const label = dayLabel(day.date, today);
   return (
     <section aria-label={label}>
@@ -152,7 +155,7 @@ function Day({ day, today }: { day: ActivityDay; today: CalendarDate }) {
       <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card shadow-sm">
         {day.entries.map((entry) => (
           <li key={entry.id}>
-            <EntryRow entry={entry} />
+            <EntryRow entry={entry} onOpen={onOpen} />
           </li>
         ))}
       </ul>
