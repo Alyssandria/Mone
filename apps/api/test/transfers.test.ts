@@ -1,5 +1,4 @@
 import { parsePesos } from "@mone/core";
-import { eq, schema } from "@mone/db";
 import { describe, expect, it } from "vitest";
 import { setUpApi } from "./testing";
 
@@ -26,7 +25,11 @@ async function phoneWithWallets() {
     const { wallets, totals } = await phone.wallets.list();
     return { ...Object.fromEntries(wallets.map((wallet) => [wallet.name, wallet.balance])), total: totals.all };
   };
-  return { phone, bank, gcash, expenseCategory, transfer, balances };
+  const feesOf = async (transferId: string) => {
+    const { days } = await phone.activity.list({});
+    return days.flatMap((day) => day.entries).filter((entry) => entry.transferId === transferId);
+  };
+  return { phone, bank, gcash, expenseCategory, transfer, balances, feesOf };
 }
 
 describe("a Transfer", () => {
@@ -118,25 +121,24 @@ describe("a Transfer's fee", () => {
   });
 
   it("is a separate Expense on the same day, linked to the Transfer, in Other by default", async () => {
-    const { phone, bank, expenseCategory, transfer } = await phoneWithWallets();
+    const { phone, bank, transfer, feesOf } = await phoneWithWallets();
 
     const { id } = await phone.entries.createTransfer({ ...transfer, date: "2026-12-15", fee: { amount: parsePesos("15") } });
 
-    // Read from the database, since the API can't list entries yet (#13).
-    const fees = await mone.db.select().from(schema.entries).where(eq(schema.entries.transferId, id));
+    const fees = await feesOf(id);
     expect(fees).toMatchObject([
-      { kind: "expense", walletId: bank.id, categoryId: expenseCategory("Other").id, amount: 1500, date: "2026-12-15" },
+      { kind: "expense", wallet: { id: bank.id }, category: { name: "Other" }, amount: 1500, date: "2026-12-15" },
     ]);
   });
 
   it("can go in another expense Category", async () => {
-    const { phone, expenseCategory, transfer } = await phoneWithWallets();
+    const { phone, expenseCategory, transfer, feesOf } = await phoneWithWallets();
     const categoryId = expenseCategory("Personal").id;
 
     const { id } = await phone.entries.createTransfer({ ...transfer, fee: { amount: parsePesos("15"), categoryId } });
 
-    const fees = await mone.db.select().from(schema.entries).where(eq(schema.entries.transferId, id));
-    expect(fees).toMatchObject([{ categoryId }]);
+    const fees = await feesOf(id);
+    expect(fees).toMatchObject([{ category: { id: categoryId } }]);
   });
 
   it("asks for a Category when Other is archived, and then nothing moves", async () => {

@@ -1,3 +1,4 @@
+import { parsePesos, type CategoryKind } from "@mone/core";
 import type { Database } from "@mone/db";
 import { createTestDatabase, type TestDatabase } from "@mone/db/testing";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
@@ -67,4 +68,38 @@ export function setUpApi() {
       return device;
     },
   };
+}
+
+type Device = ReturnType<typeof createDevice>;
+
+/** Gives a device ₱5,000 in Bank and ₱100 in GCash, with short ways to log entries. Notes name the entries in results. */
+export async function withWallets(phone: Device) {
+  const bank = await phone.wallets.create({ name: "Bank", openingBalance: parsePesos("5,000"), savings: false });
+  const gcash = await phone.wallets.create({ name: "GCash", openingBalance: parsePesos("100"), savings: false });
+  const { categories } = await phone.categories.list();
+  const categoryId = (kind: CategoryKind, name: string) => {
+    const found = categories.find((category) => category.kind === kind && category.name === name);
+    if (!found) {
+      throw new Error(`No ${kind} category called ${name}`);
+    }
+    return found.id;
+  };
+  const log = (kind: CategoryKind, category: string) => (note: string, pesos: string, date: string, walletId = bank.id) =>
+    phone.entries.create({ kind, walletId, categoryId: categoryId(kind, category), amount: parsePesos(pesos), date, note });
+  const spend = log("expense", "Food");
+  const earn = log("income", "Salary");
+  const transfer = (note: string, pesos: string, date: string, fee?: string) =>
+    phone.entries.createTransfer({
+      walletId: bank.id,
+      toWalletId: gcash.id,
+      amount: parsePesos(pesos),
+      date,
+      note,
+      fee: fee ? { amount: parsePesos(fee) } : null,
+    });
+  const balances = async () => {
+    const { wallets } = await phone.wallets.list();
+    return Object.fromEntries(wallets.map((wallet) => [wallet.name, wallet.balance]));
+  };
+  return { phone, bank, gcash, categoryId, log, spend, earn, transfer, balances };
 }
