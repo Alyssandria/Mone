@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button";
 import { errorMessage } from "../session";
 import { useTRPC } from "../trpc";
 import { CardSwatch } from "../wallets/WalletCard";
+import { UpdateBalanceSheet } from "../wallets/UpdateBalanceSheet";
 import { WalletCarousel } from "../wallets/WalletCarousel";
 import { WalletSheet } from "../wallets/WalletSheet";
 import type { Wallet, WalletList } from "../wallets/wallet";
@@ -16,6 +17,7 @@ export function WalletsScreen() {
   const trpc = useTRPC();
   const list = useQuery(trpc.wallets.list.queryOptions());
   const [sheet, setSheet] = useState<"add" | Wallet>();
+  const [updating, setUpdating] = useState<Wallet>();
 
   return (
     <>
@@ -49,8 +51,16 @@ export function WalletsScreen() {
         </>
       ) : null}
       {sheet ? (
-        <WalletSheet {...(sheet === "add" ? {} : { wallet: sheet })} onClose={() => setSheet(undefined)} />
+        <WalletSheet
+          {...(sheet === "add" ? {} : { wallet: sheet })}
+          onUpdateBalance={(wallet) => {
+            setSheet(undefined);
+            setUpdating(wallet);
+          }}
+          onClose={() => setSheet(undefined)}
+        />
       ) : null}
+      {updating ? <UpdateBalanceSheet wallet={updating} onClose={() => setUpdating(undefined)} /> : null}
     </>
   );
 }
