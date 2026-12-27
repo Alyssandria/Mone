@@ -55,11 +55,11 @@ An amount the user owes by a due date, either one-time or recurring, and paid ou
 _Avoid_: Payable, due, obligation
 
 **Cutoff Date**:
-The day payroll closes, twice a month (by default the 10th and the 25th). Each one leads to a **Payday**.
+The day payroll closes, twice a month (by default the 10th and the 25th). In a month too short for it, it falls on the last day. Each one leads to a **Payday**.
 _Avoid_: Payroll date, closing date
 
 **Payday**:
-The day money from a **Cutoff Date** arrives, a set number of days after it (by default 4), moved a day earlier when it falls on a Sunday.
+The day money from a **Cutoff Date** arrives, a set number of days after it (by default 4), moved when it falls on a Sunday to the Saturday before, or to the Monday after if the user chooses.
 _Avoid_: Salary day, pay date
 
 **Cutoff**:

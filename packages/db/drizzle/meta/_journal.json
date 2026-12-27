@@ -43,6 +43,13 @@
       "when": 1798375765737,
       "tag": "0005_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798376745999,
+      "tag": "0006_cutoff_settings",
+      "breakpoints": true
     }
   ]
 }

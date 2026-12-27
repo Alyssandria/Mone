@@ -3,6 +3,7 @@ import { authRouter } from "./auth";
 import { categoriesRouter } from "./categories";
 import { entriesRouter } from "./entries";
 import { healthRouter } from "./health";
+import { settingsRouter } from "./settings";
 import { walletsRouter } from "./wallets";
 
 export const appRouter = router({
@@ -10,6 +11,7 @@ export const appRouter = router({
   categories: categoriesRouter,
   entries: entriesRouter,
   health: healthRouter,
+  settings: settingsRouter,
   wallets: walletsRouter,
 });
 
