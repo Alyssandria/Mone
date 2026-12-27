@@ -1,4 +1,5 @@
-import { describe, expect, it, onTestFinished } from "vitest";
+import { sql } from "@mone/db";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createApp } from "../src/app";
 import { OWNER, setUpApi } from "./testing";
 
@@ -83,5 +84,25 @@ describe("the failed-login limit over HTTP", () => {
     }
 
     expect((await server.login(OWNER, { "x-forwarded-for": "198.51.100.99" })).status).toBe(429);
+  });
+});
+
+describe("when the database fails", () => {
+  it("logs the reason and tells the browser nothing about it, nor puts the owner's email in either", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => log.mockRestore());
+    const server = await startServer();
+    await mone.db.execute(sql`drop table login_attempts`);
+
+    const response = await server.login();
+
+    expect(response.status).toBe(500);
+    const body = await response.text();
+    expect(body).toContain("Something went wrong in Mone. Try again.");
+    expect(body).not.toMatch(/login_attempts|owner@example|stack/);
+    const logged = log.mock.calls.flat().join(" ");
+    expect(logged).toContain('auth.login failed');
+    expect(logged).toContain('relation "login_attempts" does not exist');
+    expect(logged).not.toContain("owner@example");
   });
 });

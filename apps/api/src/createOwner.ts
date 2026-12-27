@@ -4,6 +4,7 @@ import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { createOwner } from "./services/auth/owner";
 import { loadEnv } from "./env";
+import { rootCause } from "./errors";
 
 // One-time setup: creates the only account. Run with `pnpm owner:create`.
 
@@ -44,7 +45,7 @@ try {
   await createOwner({ db, now: () => new Date() }, { email, password });
   console.log("Done. You can now sign in to Mone.");
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(error instanceof Error ? rootCause(error).message : error);
   process.exitCode = 1;
 } finally {
   prompt.close();
