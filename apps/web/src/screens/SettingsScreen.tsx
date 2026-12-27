@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { TextField } from "../components/TextField";
 import { Alert } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
+import { CutoffSettingsSection } from "../cutoffs/CutoffSettingsSection";
 import { errorMessage, useSession, useSessionActions } from "../session";
 import { useTRPC } from "../trpc";
 import { ScreenHeader } from "./ScreenHeader";
@@ -22,8 +23,11 @@ export function SettingsScreen() {
         <ChevronRight size={18} className="text-muted-foreground" aria-hidden />
       </Link>
       <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
-        <Devices />
-        <ChangePassword />
+        <CutoffSettingsSection />
+        <div className="grid gap-4">
+          <Devices />
+          <ChangePassword />
+        </div>
       </div>
     </>
   );
