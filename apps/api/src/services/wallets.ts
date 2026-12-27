@@ -39,14 +39,27 @@ function totalsOf(wallets: { savings: boolean; balance: Money }[]) {
   return { all: addMoney(spendable, savings), spendable, savings };
 }
 
-/** What each Wallet's entries add up to: Income minus Expenses. Wallets without entries have no row. */
+/**
+ * What each Wallet's entries add up to: Income and Transfers in, minus Expenses and Transfers out.
+ * Wallets without entries have no row.
+ */
 function movedByWallet(db: Database) {
-  const { kind, amount, walletId } = schema.entries;
-  const signed = sql`case ${kind} when 'income' then ${amount} when 'expense' then -${amount} end`;
-  return db
-    .select({ walletId, total: sql`sum(${signed})`.mapWith(Number).as("total") })
+  const { kind, amount, walletId, toWalletId } = schema.entries;
+  const signed = sql<number>`case ${kind} when 'income' then ${amount} when 'expense' then -${amount} when 'transfer' then -${amount} end`;
+  const changes = db
+    .select({ walletId: sql<string>`${walletId}`.as("changed_wallet_id"), change: signed.as("change") })
     .from(schema.entries)
-    .groupBy(walletId)
+    .unionAll(
+      db
+        .select({ walletId: sql<string>`${toWalletId}`.as("changed_wallet_id"), change: sql<number>`${amount}`.as("change") })
+        .from(schema.entries)
+        .where(eq(kind, "transfer")),
+    )
+    .as("changes");
+  return db
+    .select({ walletId: changes.walletId, total: sql`sum(${changes.change})`.mapWith(Number).as("total") })
+    .from(changes)
+    .groupBy(changes.walletId)
     .as("moved");
 }
 
