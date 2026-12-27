@@ -22,11 +22,11 @@ const AMOUNTS = {
   transfer: { sign: "", color: "text-muted-foreground" },
 };
 
-export function EntryRow({ entry }: { entry: ActivityEntry }) {
+export function EntryRow({ entry, onOpen }: { entry: ActivityEntry; onOpen: (id: string) => void }) {
   const { title, detail } = describe(entry);
   const { sign, color } = AMOUNTS[entry.kind];
   return (
-    <span className="flex w-full items-center gap-3 px-4 py-3 text-left">
+    <button type="button" onClick={() => onOpen(entry.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-background">
       {entry.category ? (
         <CategoryIcon category={entry.category} />
       ) : (
@@ -50,6 +50,6 @@ export function EntryRow({ entry }: { entry: ActivityEntry }) {
         {sign}
         {formatPesos(entry.amount)}
       </span>
-    </span>
+    </button>
   );
 }
