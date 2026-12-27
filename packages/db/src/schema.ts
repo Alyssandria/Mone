@@ -1,5 +1,6 @@
-import { DEFAULT_CARD_STYLE, type CalendarDate, type CardStyle, type CategoryColor, type CategoryKind, type Money } from "@mone/core";
-import { bigint, boolean, date, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { DEFAULT_CARD_STYLE, type CalendarDate, type CardStyle, type CategoryColor, type CategoryKind, type EntryKind, type Money } from "@mone/core";
+import { sql } from "drizzle-orm";
+import { bigint, boolean, check, date, integer, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -57,19 +58,35 @@ export const categories = pgTable("categories", {
   archivedAt: instant("archived_at"),
 }).enableRLS();
 
-/** Money moving in or out of a Wallet. The amount is always positive; the kind says which way it went. */
-export const entries = pgTable("entries", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  kind: text("kind").$type<CategoryKind>().notNull(),
-  walletId: uuid("wallet_id")
-    .notNull()
-    .references(() => wallets.id),
-  categoryId: uuid("category_id")
-    .notNull()
-    .references(() => categories.id),
-  amount: bigint("amount", { mode: "number" }).$type<Money>().notNull(),
-  date: date("date", { mode: "string" }).$type<CalendarDate>().notNull(),
-  note: text("note"),
-  /** When it was logged, which can be days after its date. Only for ordering. */
-  createdAt: instant("created_at").notNull(),
-}).enableRLS();
+/** Money moving in, out or between Wallets. The amount is always positive; the kind says which way it went. */
+export const entries = pgTable(
+  "entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind").$type<EntryKind>().notNull(),
+    /** For a Transfer, the Wallet the money left. */
+    walletId: uuid("wallet_id")
+      .notNull()
+      .references(() => wallets.id),
+    /** Only for a Transfer: the Wallet the money arrived in. */
+    toWalletId: uuid("to_wallet_id").references(() => wallets.id),
+    /** For everything but a Transfer. */
+    categoryId: uuid("category_id").references(() => categories.id),
+    /** Only for an Expense that is a Transfer's fee: that Transfer. */
+    transferId: uuid("transfer_id").references((): AnyPgColumn => entries.id),
+    amount: bigint("amount", { mode: "number" }).$type<Money>().notNull(),
+    date: date("date", { mode: "string" }).$type<CalendarDate>().notNull(),
+    note: text("note"),
+    /** When it was logged, which can be days after its date. Only for ordering. */
+    createdAt: instant("created_at").notNull(),
+  },
+  ({ kind, walletId, toWalletId, categoryId, transferId }) => [
+    check(
+      "entries_fit_their_kind",
+      sql`case when ${kind} = 'transfer'
+        then ${toWalletId} is not null and ${toWalletId} <> ${walletId} and ${categoryId} is null
+        else ${toWalletId} is null and ${categoryId} is not null end`,
+    ),
+    check("entries_fee_is_expense", sql`${transferId} is null or ${kind} = 'expense'`),
+  ],
+).enableRLS();

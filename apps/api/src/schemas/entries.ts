@@ -9,14 +9,28 @@ const calendarDay = z.string().transform((text, ctx) => {
   return z.NEVER;
 });
 
+const entryAmount = z.int().positive().max(MAX_ENTRY_AMOUNT).transform((centavos) => money(centavos));
+
+const note = z.string().trim().min(1).max(MAX_NOTE_LENGTH).nullable();
+
 const entryKind = z.object({ kind: z.enum(CATEGORY_KINDS) });
 
 export const createEntryInput = entryKind.extend({
   walletId: z.uuid(),
   categoryId: z.uuid(),
-  amount: z.int().positive().max(MAX_ENTRY_AMOUNT).transform((centavos) => money(centavos)),
+  amount: entryAmount,
   date: calendarDay,
-  note: z.string().trim().min(1).max(MAX_NOTE_LENGTH).nullable(),
+  note,
+});
+
+export const createTransferInput = z.object({
+  walletId: z.uuid(),
+  toWalletId: z.uuid(),
+  amount: entryAmount,
+  date: calendarDay,
+  note,
+  /** Without a Category, the fee goes in Other. */
+  fee: z.object({ amount: entryAmount, categoryId: z.uuid().optional() }).nullable(),
 });
 
 export const lastWalletInput = entryKind;
