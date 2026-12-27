@@ -3,6 +3,7 @@ import { AppLayout } from "./components/AppLayout";
 import { Alert } from "./components/ui/alert";
 import { Button } from "./components/ui/button";
 import { ActivityScreen } from "./screens/ActivityScreen";
+import { CategoriesScreen } from "./screens/CategoriesScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { PlanScreen } from "./screens/PlanScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
@@ -37,6 +38,7 @@ export function App() {
         <Route path="plan" element={<PlanScreen />} />
         <Route path="wallets" element={<WalletsScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
+        <Route path="settings/categories" element={<CategoriesScreen />} />
       </Route>
     </Routes>
   );
