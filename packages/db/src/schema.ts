@@ -1,4 +1,4 @@
-import { DEFAULT_CARD_STYLE, type CalendarDate, type CardStyle, type CategoryColor, type CategoryKind, type EntryKind, type Money } from "@mone/core";
+import { DEFAULT_CARD_STYLE, type CalendarDate, type CardStyle, type CategoryColor, type CategoryKind, type EntryKind, type Money, type SundayRule } from "@mone/core";
 import { sql } from "drizzle-orm";
 import { bigint, boolean, check, date, integer, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
@@ -89,4 +89,17 @@ export const entries = pgTable(
     ),
     check("entries_fee_is_expense", sql`${transferId} is null or ${kind} = 'expense'`),
   ],
+).enableRLS();
+
+/** What the owner has set up. One row at most: without it, the defaults in `@mone/core` apply. */
+export const settings = pgTable(
+  "settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    firstCutoffDay: integer("first_cutoff_day").notNull(),
+    secondCutoffDay: integer("second_cutoff_day").notNull(),
+    paydayOffsetDays: integer("payday_offset_days").notNull(),
+    sundayRule: text("sunday_rule").$type<SundayRule>().notNull(),
+  },
+  ({ id }) => [check("settings_has_one_row", sql`${id} = 1`)],
 ).enableRLS();
