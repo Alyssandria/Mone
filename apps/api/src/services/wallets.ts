@@ -1,8 +1,8 @@
-import { DEFAULT_TIME_ZONE, addMoney, calendarDate, money, type Money } from "@mone/core";
-import { asc, eq, isNull, max, schema, sql, type Database } from "@mone/db";
+import { DEFAULT_TIME_ZONE, addMoney, calendarDate, money, subtractMoney, type Money } from "@mone/core";
+import { and, asc, eq, isNull, max, schema, sql, type Database } from "@mone/db";
 import { TRPCError } from "@trpc/server";
 import type { z } from "zod";
-import type { createWalletInput, updateWalletInput } from "../schemas/wallets";
+import type { createWalletInput, updateBalanceInput, updateWalletInput } from "../schemas/wallets";
 
 type WithDatabase = { db: Database };
 type WithClock = WithDatabase & { now: () => Date };
@@ -40,12 +40,13 @@ function totalsOf(wallets: { savings: boolean; balance: Money }[]) {
 }
 
 /**
- * What each Wallet's entries add up to: Income and Transfers in, minus Expenses and Transfers out.
+ * What each Wallet's entries add up to: Income, Transfers in and extra money found,
+ * minus Expenses, Transfers out and money found missing.
  * Wallets without entries have no row.
  */
 function movedByWallet(db: Database) {
-  const { kind, amount, walletId, toWalletId } = schema.entries;
-  const signed = sql<number>`case ${kind} when 'income' then ${amount} when 'expense' then -${amount} when 'transfer' then -${amount} end`;
+  const { kind, direction, amount, walletId, toWalletId } = schema.entries;
+  const signed = sql<number>`case when ${kind} in ('expense', 'transfer') or ${direction} = 'missing' then -${amount} else ${amount} end`;
   const changes = db
     .select({ walletId: sql<string>`${walletId}`.as("changed_wallet_id"), change: signed.as("change") })
     .from(schema.entries)
@@ -98,6 +99,37 @@ export async function createWallet({ db, now }: WithClock, details: WalletDetail
 
 export function updateWallet({ db }: WithDatabase, { id, ...details }: z.output<typeof updateWalletInput>) {
   return changeWallet(db, id, walletColumns(details));
+}
+
+/** Records how far the real balance is from the tracked one, rather than overwriting it (ADR 0004). */
+export function updateBalance({ db, now }: WithClock, { id, balance }: z.output<typeof updateBalanceInput>) {
+  const { wallets, entries } = schema;
+  return db.transaction(async (tx) => {
+    // Locks the Wallet, so a double tap can't record the same difference twice.
+    const [wallet] = await tx
+      .select({ openingBalance: wallets.openingBalance })
+      .from(wallets)
+      .where(and(eq(wallets.id, id), isNull(wallets.archivedAt)))
+      .for("update");
+    if (!wallet) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "That wallet doesn't exist or is archived." });
+    }
+    const moved = movedByWallet(tx);
+    const [change] = await tx.select({ total: moved.total }).from(moved).where(eq(moved.walletId, id));
+    const difference = subtractMoney(balance, addMoney(wallet.openingBalance, money(change?.total ?? 0)));
+    if (difference === 0) {
+      return;
+    }
+    const createdAt = now();
+    await tx.insert(entries).values({
+      kind: "balance_adjustment",
+      walletId: id,
+      direction: difference < 0 ? "missing" : "extra",
+      amount: money(Math.abs(difference)),
+      date: calendarDate(createdAt, DEFAULT_TIME_ZONE),
+      createdAt,
+    });
+  });
 }
 
 /** Puts the Wallets in the given order, which must name each one that isn't archived exactly once. */

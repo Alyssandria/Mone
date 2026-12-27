@@ -50,6 +50,13 @@
       "when": 1798376745999,
       "tag": "0006_cutoff_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798381536953,
+      "tag": "0007_balance_adjustments",
+      "breakpoints": true
     }
   ]
 }

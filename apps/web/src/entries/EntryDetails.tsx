@@ -11,6 +11,9 @@ export function EntryDetails({ id, onClose }: { id: string; onClose: () => void 
   // Never kept after closing: the form starts from these details, so they can't be old ones.
   const entry = useQuery(trpc.entries.get.queryOptions({ id }, { gcTime: 0 }));
 
+  if (entry.data?.kind === "balance_adjustment") {
+    return null;
+  }
   if (entry.data) {
     return <EntrySheet entry={entry.data} onClose={onClose} />;
   }

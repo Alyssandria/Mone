@@ -1,8 +1,8 @@
-import { DEFAULT_TIME_ZONE, calendarDate, defaultFeeCategory, type CalendarDate, type CategoryKind } from "@mone/core";
+import { DEFAULT_TIME_ZONE, EXPLAINED_KIND, calendarDate, defaultFeeCategory, type CalendarDate, type CategoryKind } from "@mone/core";
 import { and, desc, eq, isNull, schema, type Database } from "@mone/db";
 import { TRPCError } from "@trpc/server";
 import type { z } from "zod";
-import type { createEntryInput, createTransferInput, updateEntryInput, updateTransferInput } from "../schemas/entries";
+import type { convertAdjustmentInput, createEntryInput, createTransferInput, updateEntryInput, updateTransferInput } from "../schemas/entries";
 
 type WithDatabase = { db: Database };
 type WithClock = WithDatabase & { now: () => Date };
@@ -114,9 +114,12 @@ export async function getEntry({ db }: WithDatabase, id: string) {
   const { entries } = schema;
   const found = await requireEntry(db, id);
   const entry = found.transferId ? await requireEntry(db, found.transferId) : found;
-  const { kind, walletId, toWalletId, categoryId, amount, date, note } = entry;
+  const { kind, direction, walletId, toWalletId, categoryId, amount, date, note } = entry;
   const details = { id: entry.id, walletId, amount, date, note };
-  if (kind !== "transfer" && categoryId) {
+  if (kind === "balance_adjustment" && direction) {
+    return { ...details, kind, direction };
+  }
+  if ((kind === "expense" || kind === "income") && categoryId) {
     return { ...details, kind, categoryId };
   }
   if (kind === "transfer" && toWalletId) {
@@ -136,6 +139,9 @@ export function updateEntry({ db, now }: WithClock, { id, ...details }: z.output
     if (current.kind === "transfer") {
       throw new TRPCError({ code: "BAD_REQUEST", message: "That entry is a transfer, which can't become an expense or income." });
     }
+    if (current.kind === "balance_adjustment") {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "That entry is a balance adjustment. Pick a category for it instead." });
+    }
     await requireUsableWallet(tx, details.walletId, current.walletId);
     await requireUsableCategory(tx, details.categoryId, details.kind, current.categoryId);
     await tx.update(schema.entries).set(details).where(eq(schema.entries.id, id));
@@ -151,7 +157,7 @@ export function updateTransfer({ db, now }: WithClock, { id, fee, ...details }: 
   return db.transaction(async (tx) => {
     const current = await requireChangeable(tx, id);
     if (current.kind !== "transfer") {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "That entry is an expense or income, which can't become a transfer." });
+      throw new TRPCError({ code: "BAD_REQUEST", message: "That entry isn't a transfer, and can't become one." });
     }
     await requireUsableWallet(tx, walletId, current.walletId);
     await requireUsableWallet(tx, toWalletId, current.toWalletId);
@@ -163,6 +169,19 @@ export function updateTransfer({ db, now }: WithClock, { id, fee, ...details }: 
       const { createdAt } = current;
       await insertEntry(tx, { kind: "expense", walletId, categoryId, transferId: id, amount: fee.amount, date, createdAt });
     }
+  });
+}
+
+/** Explains a Balance Adjustment: it becomes an Expense if money was missing, or Income if there was extra. */
+export function convertAdjustment({ db }: WithDatabase, { id, categoryId }: z.output<typeof convertAdjustmentInput>) {
+  return db.transaction(async (tx) => {
+    const { direction } = await requireEntry(tx, id);
+    if (!direction) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Only a balance adjustment can be given a category this way." });
+    }
+    const kind = EXPLAINED_KIND[direction];
+    await requireUsableCategory(tx, categoryId, kind);
+    await tx.update(schema.entries).set({ kind, categoryId, direction: null }).where(eq(schema.entries.id, id));
   });
 }
 

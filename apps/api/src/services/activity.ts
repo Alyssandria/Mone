@@ -34,7 +34,8 @@ function groupByDay<E extends { date: CalendarDate }>(ordered: E[]) {
  */
 export async function listActivity({ db, now }: WithClock, filter: z.output<typeof activityInput>) {
   const cutoff = cutoffContaining(await cutoffSettings({ db }), filter.on ?? calendarDate(now(), DEFAULT_TIME_ZONE));
-  const { id, kind, amount, date, note, createdAt } = entries;
+  const { id, kind, direction, amount, date, note, createdAt } = entries;
+  const isMoneyOut = sql`(${kind} = 'expense' or ${direction} = 'missing')`;
   const inCutoff = and(gte(date, cutoff.start), lte(date, cutoff.end));
   const matches = and(
     inCutoff,
@@ -46,7 +47,7 @@ export async function listActivity({ db, now }: WithClock, filter: z.output<type
   const [totals] = await db
     .select({
       in: sumOf(sql`case when ${kind} = 'income' then ${amount} end`),
-      out: sumOf(sql`case when ${kind} = 'expense' then ${amount} end`),
+      out: sumOf(sql`case when ${isMoneyOut} then ${amount} end`),
     })
     .from(entries)
     .where(inCutoff);
@@ -54,7 +55,7 @@ export async function listActivity({ db, now }: WithClock, filter: z.output<type
     throw new Error("The database didn't return the cutoff's totals.");
   }
   const nets = await db
-    .select({ date, net: sumOf(sql`case ${kind} when 'income' then ${amount} when 'expense' then -${amount} end`) })
+    .select({ date, net: sumOf(sql`case when ${kind} = 'income' then ${amount} when ${isMoneyOut} then -${amount} end`) })
     .from(entries)
     .leftJoin(categories, eq(categories.id, entries.categoryId))
     .where(matches)
@@ -73,6 +74,8 @@ export async function listActivity({ db, now }: WithClock, filter: z.output<type
       date,
       note,
       createdAt,
+      /** For a Balance Adjustment, which way the balance was off. */
+      direction,
       /** For a fee, the Transfer it belongs to. */
       transferId: entries.transferId,
       wallet: { id: wallets.id, name: wallets.name, cardStyle: wallets.cardStyle },

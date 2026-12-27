@@ -1,12 +1,11 @@
 import {
+  CATEGORY_KINDS,
   DEFAULT_TIME_ZONE,
-  ENTRY_KINDS,
   MAX_ENTRY_AMOUNT,
   MAX_NOTE_LENGTH,
   calendarDate,
   defaultFeeCategory,
   formatPesos,
-  type EntryKind,
 } from "@mone/core";
 import { matchQuery, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
@@ -22,19 +21,21 @@ import { WalletSelect } from "../wallets/WalletSelect";
 import { readEntryAmount, readFee } from "./amounts";
 import { CategoryGrid } from "./CategoryGrid";
 import { DeleteEntry } from "./DeleteEntry";
-import type { Entry } from "./entry";
+import type { LoggedEntry } from "./entry";
 import { Missing } from "./Missing";
 import { TransferFields, type TransferDraft } from "./TransferFields";
 
-const KIND_LABELS: Record<EntryKind, string> = { expense: "Expense", income: "Income", transfer: "Transfer" };
-const KIND_OPTIONS = ENTRY_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] }));
+type LoggedKind = LoggedEntry["kind"];
+const LOGGED_KINDS: LoggedKind[] = [...CATEGORY_KINDS, "transfer"];
+const KIND_LABELS: Record<LoggedKind, string> = { expense: "Expense", income: "Income", transfer: "Transfer" };
+const KIND_OPTIONS = LOGGED_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] }));
 
 /** What to pick from: everything active, plus what the entry already has if that was archived since. */
 function withCurrent<T extends { id: string }>(list: { active: T[]; archived: T[] }, current: (string | null | undefined)[]) {
   return [...list.active, ...list.archived.filter((item) => current.includes(item.id))];
 }
 
-function transferDraft(entry: Entry | undefined): TransferDraft {
+function transferDraft(entry: LoggedEntry | undefined): TransferDraft {
   if (entry?.kind !== "transfer") {
     return { fee: "" };
   }
@@ -51,14 +52,14 @@ function transferDraft(entry: Entry | undefined): TransferDraft {
  * Logs an Expense, or Income or a Transfer after switching, and opens ready to type the amount.
  * Given an entry, it shows that one's details to correct or delete instead.
  */
-export function EntrySheet({ entry, onClose }: { entry?: Entry; onClose: () => void }) {
+export function EntrySheet({ entry, onClose }: { entry?: LoggedEntry; onClose: () => void }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const amountInput = useRef<HTMLInputElement>(null);
   const feeInput = useRef<HTMLInputElement>(null);
   const today = calendarDate(new Date(), DEFAULT_TIME_ZONE);
 
-  const [kind, setKind] = useState<EntryKind>(entry?.kind ?? "expense");
+  const [kind, setKind] = useState<LoggedKind>(entry?.kind ?? "expense");
   const [typedAmount, setTypedAmount] = useState(entry ? formatPesos(entry.amount) : "");
   const [categoryId, setCategoryId] = useState(entry?.kind === "transfer" ? undefined : entry?.categoryId);
   const [pickedWalletId, setPickedWalletId] = useState(entry?.walletId);
@@ -100,7 +101,7 @@ export function EntrySheet({ entry, onClose }: { entry?: Entry; onClose: () => v
   const feeCategoryId = transfer.feeCategoryId ?? defaultFeeCategory(allCategories ?? [])?.id;
   const loadError = walletList.error ?? categoryList.error;
 
-  function switchTo(next: EntryKind) {
+  function switchTo(next: LoggedKind) {
     setKind(next);
     setCategoryId(undefined);
     changes.forEach((change) => change.reset());

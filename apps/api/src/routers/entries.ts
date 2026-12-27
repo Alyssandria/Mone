@@ -1,5 +1,13 @@
-import { createEntryInput, createTransferInput, entryId, lastWalletInput, updateEntryInput, updateTransferInput } from "../schemas/entries";
-import { createEntry, createTransfer, deleteEntry, getEntry, lastWallet, updateEntry, updateTransfer } from "../services/entries";
+import {
+  convertAdjustmentInput,
+  createEntryInput,
+  createTransferInput,
+  entryId,
+  lastWalletInput,
+  updateEntryInput,
+  updateTransferInput,
+} from "../schemas/entries";
+import { convertAdjustment, createEntry, createTransfer, deleteEntry, getEntry, lastWallet, updateEntry, updateTransfer } from "../services/entries";
 import { protectedProcedure, router } from "../trpc/init";
 
 export const entriesRouter = router({
@@ -12,6 +20,8 @@ export const entriesRouter = router({
   update: protectedProcedure.input(updateEntryInput).mutation(({ ctx, input }) => updateEntry(ctx, input)),
 
   updateTransfer: protectedProcedure.input(updateTransferInput).mutation(({ ctx, input }) => updateTransfer(ctx, input)),
+
+  convertAdjustment: protectedProcedure.input(convertAdjustmentInput).mutation(({ ctx, input }) => convertAdjustment(ctx, input)),
 
   delete: protectedProcedure.input(entryId).mutation(({ ctx, input }) => deleteEntry(ctx, input.id)),
 
