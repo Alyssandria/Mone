@@ -10,6 +10,7 @@ import {
 } from "@mone/core";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
+import { SegmentedControl } from "../components/SegmentedControl";
 import { TextField } from "../components/TextField";
 import { Alert } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
@@ -23,6 +24,7 @@ import { Missing } from "./Missing";
 import { TransferFields, type TransferDraft } from "./TransferFields";
 
 const KIND_LABELS: Record<EntryKind, string> = { expense: "Expense", income: "Income", transfer: "Transfer" };
+const KIND_OPTIONS = ENTRY_KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] }));
 
 /** Logs an Expense, or Income or a Transfer after switching. Opens ready to type the amount. */
 export function EntrySheet({ onClose }: { onClose: () => void }) {
@@ -114,7 +116,7 @@ export function EntrySheet({ onClose }: { onClose: () => void }) {
           <SheetTitle className="text-lg font-bold">Add {KIND_LABELS[kind].toLowerCase()}</SheetTitle>
         </SheetHeader>
         <form onSubmit={submit} className="flex flex-col gap-4 px-4">
-          <KindSwitch value={kind} onChange={switchTo} />
+          <SegmentedControl label="Kind" options={KIND_OPTIONS} value={kind} onChange={switchTo} />
           <TextField
             ref={amountInput}
             label="Amount"
@@ -196,23 +198,6 @@ export function EntrySheet({ onClose }: { onClose: () => void }) {
         </form>
       </SheetContent>
     </Sheet>
-  );
-}
-
-function KindSwitch({ value, onChange }: { value: EntryKind; onChange: (kind: EntryKind) => void }) {
-  return (
-    <fieldset className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
-      <legend className="sr-only">Kind</legend>
-      {ENTRY_KINDS.map((kind) => (
-        <label
-          key={kind}
-          className="relative flex min-h-10 cursor-pointer items-center justify-center rounded-lg font-semibold text-muted-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
-        >
-          <input type="radio" name="kind" checked={kind === value} onChange={() => onChange(kind)} className="sr-only" />
-          {KIND_LABELS[kind]}
-        </label>
-      ))}
-    </fieldset>
   );
 }
 
