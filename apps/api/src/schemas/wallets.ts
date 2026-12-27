@@ -1,4 +1,4 @@
-import { CARD_PRESET_KEYS, MAX_CARD_IMAGE_LENGTH, MAX_CARD_NAME_LENGTH, MAX_WALLET_NAME_LENGTH, money } from "@mone/core";
+import { CARD_PRESET_KEYS, MAX_CARD_IMAGE_LENGTH, MAX_CARD_NAME_LENGTH, MAX_ENTRY_AMOUNT, MAX_WALLET_NAME_LENGTH, money } from "@mone/core";
 import { z } from "zod";
 
 export const walletId = z.object({ id: z.uuid() });
@@ -33,6 +33,11 @@ export const createWalletInput = z.object({
 });
 
 export const updateWalletInput = createWalletInput.extend(walletId.shape);
+
+/** What the Wallet really holds. */
+export const updateBalanceInput = walletId.extend({
+  balance: z.int().nonnegative().max(MAX_ENTRY_AMOUNT).transform((centavos) => money(centavos)),
+});
 
 /** Every Wallet that isn't archived, in the new order. */
 export const reorderWalletsInput = z.object({ ids: z.array(z.uuid()) });

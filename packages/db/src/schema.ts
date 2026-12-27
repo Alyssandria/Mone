@@ -1,4 +1,4 @@
-import { DEFAULT_CARD_STYLE, type CalendarDate, type CardStyle, type CategoryColor, type CategoryKind, type EntryKind, type Money, type SundayRule } from "@mone/core";
+import { DEFAULT_CARD_STYLE, type AdjustmentDirection, type CalendarDate, type CardStyle, type CategoryColor, type CategoryKind, type EntryKind, type Money, type SundayRule } from "@mone/core";
 import { sql } from "drizzle-orm";
 import { bigint, boolean, check, date, integer, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
@@ -58,7 +58,7 @@ export const categories = pgTable("categories", {
   archivedAt: instant("archived_at"),
 }).enableRLS();
 
-/** Money moving in, out or between Wallets. The amount is always positive; the kind says which way it went. */
+/** What changes a Wallet's balance. The amount is always positive; the kind, or an adjustment's direction, says which way it went. */
 export const entries = pgTable(
   "entries",
   {
@@ -70,8 +70,10 @@ export const entries = pgTable(
       .references(() => wallets.id),
     /** Only for a Transfer: the Wallet the money arrived in. */
     toWalletId: uuid("to_wallet_id").references(() => wallets.id),
-    /** For everything but a Transfer. */
+    /** Only for an Expense or Income. */
     categoryId: uuid("category_id").references(() => categories.id),
+    /** Only for a Balance Adjustment. */
+    direction: text("direction").$type<AdjustmentDirection>(),
     /** Only for an Expense that is a Transfer's fee: that Transfer. */
     transferId: uuid("transfer_id").references((): AnyPgColumn => entries.id),
     amount: bigint("amount", { mode: "number" }).$type<Money>().notNull(),
@@ -80,12 +82,13 @@ export const entries = pgTable(
     /** When it was logged, which can be days after its date. Only for ordering. */
     createdAt: instant("created_at").notNull(),
   },
-  ({ kind, walletId, toWalletId, categoryId, transferId }) => [
+  ({ kind, walletId, toWalletId, categoryId, direction, transferId }) => [
     check(
       "entries_fit_their_kind",
-      sql`case when ${kind} = 'transfer'
-        then ${toWalletId} is not null and ${toWalletId} <> ${walletId} and ${categoryId} is null
-        else ${toWalletId} is null and ${categoryId} is not null end`,
+      sql`case ${kind}
+        when 'transfer' then ${toWalletId} is not null and ${toWalletId} <> ${walletId} and ${categoryId} is null and ${direction} is null
+        when 'balance_adjustment' then ${direction} is not null and ${direction} in ('missing', 'extra') and ${toWalletId} is null and ${categoryId} is null
+        else ${toWalletId} is null and ${categoryId} is not null and ${direction} is null end`,
     ),
     check("entries_fee_is_expense", sql`${transferId} is null or ${kind} = 'expense'`),
   ],

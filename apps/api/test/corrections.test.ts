@@ -178,7 +178,7 @@ describe("correcting a Transfer", () => {
     });
     await expect(phone.entries.updateTransfer({ ...cashIn, id: lunch })).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: "That entry is an expense or income, which can't become a transfer.",
+      message: "That entry isn't a transfer, and can't become one.",
     });
 
     expect(await balances()).toEqual({ Bank: 390000, GCash: 110000 });

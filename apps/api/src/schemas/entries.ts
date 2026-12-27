@@ -32,4 +32,6 @@ export const createTransferInput = z.object({
 
 export const updateTransferInput = createTransferInput.extend(entryId.shape);
 
+export const convertAdjustmentInput = entryId.extend({ categoryId: z.uuid() });
+
 export const lastWalletInput = entryKind;
