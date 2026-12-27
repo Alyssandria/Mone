@@ -1,4 +1,4 @@
-import { DEFAULT_CUTOFF_SETTINGS, MIN_DAYS_BETWEEN_CUTOFF_DATES, hasUsableCutoffDays, type CutoffSettings } from "@mone/core";
+import { CUTOFF_DAYS_RULE, DEFAULT_CUTOFF_SETTINGS, hasUsableCutoffDays, type CutoffSettings } from "@mone/core";
 import { schema, type Database } from "@mone/db";
 import { TRPCError } from "@trpc/server";
 
@@ -15,10 +15,7 @@ export async function cutoffSettings({ db }: WithDatabase): Promise<CutoffSettin
 
 export async function updateCutoffSettings({ db }: WithDatabase, { cutoffDays, ...rest }: CutoffSettings) {
   if (!hasUsableCutoffDays(cutoffDays)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: `Pick cutoff dates at least ${MIN_DAYS_BETWEEN_CUTOFF_DATES} days apart, counting into the next month too.`,
-    });
+    throw new TRPCError({ code: "BAD_REQUEST", message: CUTOFF_DAYS_RULE });
   }
   const [firstCutoffDay, secondCutoffDay] = cutoffDays;
   const values = { ...rest, firstCutoffDay, secondCutoffDay };

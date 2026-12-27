@@ -14,9 +14,14 @@ export type CutoffSettings = {
 
 export const DEFAULT_CUTOFF_SETTINGS: CutoffSettings = { cutoffDays: [10, 25], paydayOffsetDays: 4, sundayRule: "earlier" };
 
-export const MAX_PAYDAY_OFFSET_DAYS = 14;
+/** A month at most. `cutoffsBetween` doesn't look back far enough for Paydays later than that. */
+export const MAX_PAYDAY_OFFSET_DAYS = 31;
 
-export const MIN_DAYS_BETWEEN_CUTOFF_DATES = 7;
+/** Moving off a Sunday shifts a Payday by a day, so Cutoff Dates only one day apart could share a Payday. */
+export const MIN_DAYS_BETWEEN_CUTOFF_DATES = 2;
+
+/** Says what `hasUsableCutoffDays` asks for. */
+export const CUTOFF_DAYS_RULE = `Pick the earlier cutoff date first, with the two at least ${MIN_DAYS_BETWEEN_CUTOFF_DATES} days apart, even in February and into the next month.`;
 
 /** From one Payday up to the day before the next. */
 export type Cutoff = {
@@ -28,7 +33,8 @@ export type Cutoff = {
   nextPayday: CalendarDate;
 };
 
-const SHORTEST_MONTH = 28;
+export const SHORTEST_MONTH = 28;
+export const LONGEST_MONTH = 31;
 
 /** Whether the Cutoff Dates are in order and far enough apart in every month, so no Cutoff can end up without days. */
 export function hasUsableCutoffDays([first, second]: [number, number]): boolean {

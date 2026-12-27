@@ -14,17 +14,17 @@ export function calendarDate(instant: Date, timeZone: string): CalendarDate {
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+const midnightUtc = (date: string) => new Date(`${date}T00:00:00Z`);
+
 /** Whether the text is a real day written YYYY-MM-DD, so not February 30. Such dates compare correctly with < and >. */
 export function isCalendarDate(text: string): text is CalendarDate {
   if (!DATE_PATTERN.test(text)) {
     return false;
   }
   // An impossible day either isn't a date at all or rolls over into the next month.
-  const midnight = new Date(`${text}T00:00:00Z`);
+  const midnight = midnightUtc(text);
   return !Number.isNaN(midnight.getTime()) && midnight.toISOString().startsWith(text);
 }
-
-const midnightUtc = (date: CalendarDate) => new Date(`${date}T00:00:00Z`);
 
 /** A date's numbers. The month counts from 0, as in JavaScript's own dates. */
 export function datePartsOf(date: CalendarDate) {

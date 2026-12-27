@@ -66,7 +66,7 @@ describe("cutoffsBetween: the Cutoffs that overlap a range", () => {
 });
 
 describe("every date belongs to exactly one Cutoff", () => {
-  const schedules: [number, number][] = [[10, 25], [15, 30], [15, 31], [7, 28], [1, 15], [21, 28]];
+  const schedules: [number, number][] = [[10, 25], [15, 30], [15, 31], [7, 28], [1, 15], [21, 28], [5, 30], [10, 12], [1, 27]];
   const every = schedules.flatMap((cutoffDays) =>
     [0, 4, MAX_PAYDAY_OFFSET_DAYS].flatMap((paydayOffsetDays) =>
       (["earlier", "later"] as const).map((sundayRule) => ({ cutoffDays, paydayOffsetDays, sundayRule })),
@@ -99,13 +99,15 @@ describe("daysLeft: the days until Payday, counting today", () => {
   });
 });
 
-describe("hasUsableCutoffDays: at least a week apart in every month", () => {
-  it.each([[[10, 25]], [[15, 31]], [[7, 28]], [[21, 28]]] satisfies [[number, number]][])("accepts %j", (days) => {
+describe("hasUsableCutoffDays: in order and at least 2 days apart in every month", () => {
+  it.each([[[10, 25]], [[15, 31]], [[7, 28]], [[5, 30]], [[1, 25]], [[10, 12]], [[26, 31]], [[1, 27]]] satisfies [[number, number]][])("accepts %j", (days) => {
     expect(hasUsableCutoffDays(days)).toBe(true);
   });
 
   it.each([
-    [[10, 16]],
+    [[10, 11]],
+    // One day apart in a February of 28 days.
+    [[27, 31]],
     [[25, 10]],
     [[10, 10]],
     // Both fall on February 28.

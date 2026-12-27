@@ -19,16 +19,22 @@ describe("the Cutoff settings", () => {
     await phone.settings.updateCutoffs({ cutoffDays: [15, 31], paydayOffsetDays: 0, sundayRule: "later" });
     expect(await laptop.settings.cutoffs()).toEqual({ cutoffDays: [15, 31], paydayOffsetDays: 0, sundayRule: "later" });
 
-    await laptop.settings.updateCutoffs({ cutoffDays: [5, 20], paydayOffsetDays: 14, sundayRule: "earlier" });
-    expect(await phone.settings.cutoffs()).toEqual({ cutoffDays: [5, 20], paydayOffsetDays: 14, sundayRule: "earlier" });
+    await laptop.settings.updateCutoffs({ cutoffDays: [5, 30], paydayOffsetDays: 31, sundayRule: "earlier" });
+    expect(await phone.settings.cutoffs()).toEqual({ cutoffDays: [5, 30], paydayOffsetDays: 31, sundayRule: "earlier" });
   });
 
-  it("need Cutoff Dates at least a week apart", async () => {
+  it.each<[string, [number, number]]>([
+    ["too close together", [10, 11]],
+    ["out of order", [25, 10]],
+  ])("can't have Cutoff Dates %s", async (_what, cutoffDays) => {
     const phone = await mone.signedInDevice();
 
     await expect(
-      phone.settings.updateCutoffs({ cutoffDays: [10, 12], paydayOffsetDays: 4, sundayRule: "earlier" }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "Pick cutoff dates at least 7 days apart, counting into the next month too." });
+      phone.settings.updateCutoffs({ cutoffDays, paydayOffsetDays: 4, sundayRule: "earlier" }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Pick the earlier cutoff date first, with the two at least 2 days apart, even in February and into the next month.",
+    });
 
     expect(await phone.settings.cutoffs()).toEqual(DEFAULTS);
   });
@@ -38,7 +44,7 @@ describe("the Cutoff settings", () => {
     ["a day 32", { cutoffDays: [10, 32] }],
     ["half a day", { cutoffDays: [10.5, 25] }],
     ["a Payday before its Cutoff Date", { paydayOffsetDays: -1 }],
-    ["a Payday over two weeks later", { paydayOffsetDays: 15 }],
+    ["a Payday over a month later", { paydayOffsetDays: 32 }],
   ])("can't have %s", async (_what, wrong) => {
     const phone = await mone.signedInDevice();
 
