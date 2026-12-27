@@ -1,7 +1,9 @@
 import {
+  CUTOFF_DAYS_RULE,
   DEFAULT_TIME_ZONE,
+  LONGEST_MONTH,
   MAX_PAYDAY_OFFSET_DAYS,
-  MIN_DAYS_BETWEEN_CUTOFF_DATES,
+  SHORTEST_MONTH,
   SUNDAY_RULES,
   calendarDate,
   cutoffContaining,
@@ -20,7 +22,7 @@ import { formatDay } from "../dates";
 import { errorMessage } from "../session";
 import { useTRPC } from "../trpc";
 
-const DAYS_OF_MONTH = Array.from({ length: 31 }, (_, i) => i + 1);
+const DAYS_OF_MONTH = Array.from({ length: LONGEST_MONTH }, (_, i) => i + 1);
 const OFFSETS = Array.from({ length: MAX_PAYDAY_OFFSET_DAYS + 1 }, (_, i) => i);
 const SUNDAY_LABELS: Record<SundayRule, string> = { earlier: "The Saturday before", later: "The Monday after" };
 
@@ -55,14 +57,23 @@ export function CutoffSettingsSection() {
 function CutoffSettingsForm({ saved }: { saved: CutoffSettings }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  // Every figure in the app is measured per Cutoff, so everything reloads.
-  const update = useMutation(trpc.settings.updateCutoffs.mutationOptions({ onSuccess: () => queryClient.invalidateQueries() }));
-  const [draft, setDraft] = useState(saved);
+  // Only what was picked here, so settings saved on another device still show and aren't undone.
+  const [picked, setPicked] = useState<Partial<CutoffSettings>>({});
+  const draft = { ...saved, ...picked };
+  const update = useMutation(
+    trpc.settings.updateCutoffs.mutationOptions({
+      onSuccess: async () => {
+        // Every figure in the app is measured per Cutoff, so everything reloads.
+        await queryClient.invalidateQueries();
+        setPicked({});
+      },
+    }),
+  );
   const [first, second] = draft.cutoffDays;
   const usable = hasUsableCutoffDays(draft.cutoffDays);
 
   function change(changes: Partial<CutoffSettings>) {
-    setDraft({ ...draft, ...changes });
+    setPicked({ ...picked, ...changes });
     update.reset();
   }
 
@@ -73,57 +84,59 @@ function CutoffSettingsForm({ saved }: { saved: CutoffSettings }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3">
+      {/* Locked while saving, so a pick made meanwhile can't get lost. */}
+      <fieldset disabled={update.isPending} className="flex min-w-0 flex-col gap-4">
+        <legend className="sr-only">Cutoffs and paydays</legend>
+        <div className="grid grid-cols-2 gap-3">
+          <SelectField
+            label="First cutoff date"
+            value={first}
+            onChange={(event) => change({ cutoffDays: [Number(event.target.value), second] })}
+          >
+            <DayOptions />
+          </SelectField>
+          <SelectField
+            label="Second cutoff date"
+            value={second}
+            onChange={(event) => change({ cutoffDays: [first, Number(event.target.value)] })}
+          >
+            <DayOptions />
+          </SelectField>
+        </div>
+        {second > SHORTEST_MONTH ? <p className="text-sm text-muted-foreground">In a shorter month, this is its last day.</p> : null}
         <SelectField
-          label="First cutoff date"
-          value={first}
-          onChange={(event) => change({ cutoffDays: [Number(event.target.value), second] })}
+          label="Payday"
+          hint="How long after a cutoff date your pay arrives."
+          value={draft.paydayOffsetDays}
+          onChange={(event) => change({ paydayOffsetDays: Number(event.target.value) })}
         >
-          <DayOptions />
+          {OFFSETS.map((days) => (
+            <option key={days} value={days}>
+              {offsetLabel(days)}
+            </option>
+          ))}
         </SelectField>
         <SelectField
-          label="Second cutoff date"
-          value={second}
-          onChange={(event) => change({ cutoffDays: [first, Number(event.target.value)] })}
+          label="When payday is a Sunday, pay arrives"
+          value={draft.sundayRule}
+          onChange={(event) => {
+            const sundayRule = SUNDAY_RULES.find((rule) => rule === event.target.value);
+            if (sundayRule) {
+              change({ sundayRule });
+            }
+          }}
         >
-          <DayOptions />
+          {SUNDAY_RULES.map((rule) => (
+            <option key={rule} value={rule}>
+              {SUNDAY_LABELS[rule]}
+            </option>
+          ))}
         </SelectField>
-      </div>
-      {second > 28 ? <p className="text-sm text-muted-foreground">In a shorter month, this is its last day.</p> : null}
-      <SelectField
-        label="Payday"
-        hint="How long after a cutoff date your pay arrives."
-        value={draft.paydayOffsetDays}
-        onChange={(event) => change({ paydayOffsetDays: Number(event.target.value) })}
-      >
-        {OFFSETS.map((days) => (
-          <option key={days} value={days}>
-            {offsetLabel(days)}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
-        label="When payday is a Sunday, pay arrives"
-        value={draft.sundayRule}
-        onChange={(event) => {
-          const sundayRule = SUNDAY_RULES.find((rule) => rule === event.target.value);
-          if (sundayRule) {
-            change({ sundayRule });
-          }
-        }}
-      >
-        {SUNDAY_RULES.map((rule) => (
-          <option key={rule} value={rule}>
-            {SUNDAY_LABELS[rule]}
-          </option>
-        ))}
-      </SelectField>
+      </fieldset>
       {usable ? (
         <CurrentCutoff settings={draft} />
       ) : (
-        <Alert variant="destructive">
-          Pick the earlier date first, with at least {MIN_DAYS_BETWEEN_CUTOFF_DATES} days between the two, counting into the next month too.
-        </Alert>
+        <Alert variant="destructive">{CUTOFF_DAYS_RULE}</Alert>
       )}
       {update.isError ? <Alert variant="destructive">{errorMessage(update.error)}</Alert> : null}
       {update.isSuccess ? <Alert variant="success" role="status">Cutoffs saved.</Alert> : null}
