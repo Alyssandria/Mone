@@ -1,11 +1,11 @@
-import { defaultFeeCategory } from "@mone/core";
-import { useId, type ReactNode, type Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { Category } from "../categories/category";
+import { SelectField } from "../components/SelectField";
 import { TextField } from "../components/TextField";
-import { Field, FieldLabel } from "../components/ui/field";
-import { NativeSelect } from "../components/ui/native-select";
 import type { Wallet } from "../wallets/wallet";
 import { WalletSelect } from "../wallets/WalletSelect";
+import { readFee } from "./amounts";
+import { Missing } from "./Missing";
 
 /** The part of a Transfer that other entries don't have, as picked and typed so far. */
 export type TransferDraft = { fromId?: string; toId?: string | undefined; fee: string; feeCategoryId?: string };
@@ -14,12 +14,15 @@ type Props = {
   wallets: Wallet[];
   categories: Category[];
   value: TransferDraft;
+  /** The Category picked for the fee, or its default. */
+  feeCategoryId: string | undefined;
   onChange: (draft: TransferDraft) => void;
   feeInput: Ref<HTMLInputElement>;
   feeProblem: ReactNode;
+  onLeave: () => void;
 };
 
-export function TransferFields({ wallets, categories, value, onChange, feeInput, feeProblem }: Props) {
+export function TransferFields({ wallets, categories, value, feeCategoryId, onChange, feeInput, feeProblem, onLeave }: Props) {
   const { fromId, toId, fee } = value;
 
   function pickFrom(id: string) {
@@ -47,38 +50,45 @@ export function TransferFields({ wallets, categories, value, onChange, feeInput,
         autoComplete="off"
       />
       {feeProblem}
-      {fee.trim() ? (
+      {readFee(fee) === null ? null : (
         <FeeCategoryField
           categories={categories.filter((category) => category.kind === "expense")}
-          value={value.feeCategoryId ?? defaultFeeCategory(categories)?.id}
+          value={feeCategoryId}
           onChange={(id) => onChange({ ...value, feeCategoryId: id })}
+          onLeave={onLeave}
         />
-      ) : null}
+      )}
     </>
   );
 }
 
-type FeeCategoryFieldProps = { categories: Category[]; value: string | undefined; onChange: (id: string) => void };
+type FeeCategoryFieldProps = {
+  categories: Category[];
+  value: string | undefined;
+  onChange: (id: string) => void;
+  onLeave: () => void;
+};
 
-function FeeCategoryField({ categories, value, onChange }: FeeCategoryFieldProps) {
-  const id = useId();
+function FeeCategoryField({ categories, value, onChange, onLeave }: FeeCategoryFieldProps) {
+  if (categories.length === 0) {
+    return (
+      <Missing to="/settings/categories" link="Add a category" onFollow={onLeave}>
+        A fee needs an expense category, and you have none.
+      </Missing>
+    );
+  }
   return (
-    <Field>
-      <FieldLabel htmlFor={id} className="font-semibold">
-        Fee category
-      </FieldLabel>
-      <NativeSelect id={id} value={value ?? ""} onChange={(event) => onChange(event.target.value)} required>
-        {value === undefined ? (
-          <option value="" disabled>
-            Choose a category
-          </option>
-        ) : null}
-        {categories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.emoji} {category.name}
-          </option>
-        ))}
-      </NativeSelect>
-    </Field>
+    <SelectField label="Fee category" value={value ?? ""} onChange={(event) => onChange(event.target.value)} required>
+      {value === undefined ? (
+        <option value="" disabled>
+          Choose a category
+        </option>
+      ) : null}
+      {categories.map((category) => (
+        <option key={category.id} value={category.id}>
+          {category.emoji} {category.name}
+        </option>
+      ))}
+    </SelectField>
   );
 }

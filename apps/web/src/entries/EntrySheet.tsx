@@ -4,13 +4,12 @@ import {
   MAX_ENTRY_AMOUNT,
   MAX_NOTE_LENGTH,
   calendarDate,
+  defaultFeeCategory,
   formatPesos,
   type EntryKind,
 } from "@mone/core";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router";
-import { readAmount } from "../amount";
+import { useRef, useState, type FormEvent } from "react";
 import { TextField } from "../components/TextField";
 import { Alert } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
@@ -18,16 +17,12 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../components/ui/s
 import { errorMessage } from "../session";
 import { useTRPC } from "../trpc";
 import { WalletSelect } from "../wallets/WalletSelect";
+import { readEntryAmount, readFee } from "./amounts";
 import { CategoryGrid } from "./CategoryGrid";
+import { Missing } from "./Missing";
 import { TransferFields, type TransferDraft } from "./TransferFields";
 
 const KIND_LABELS: Record<EntryKind, string> = { expense: "Expense", income: "Income", transfer: "Transfer" };
-
-/** Reads a typed amount that can be logged, or undefined. */
-function readEntryAmount(typed: string) {
-  const amount = readAmount(typed);
-  return amount !== undefined && amount > 0 && amount <= MAX_ENTRY_AMOUNT ? amount : undefined;
-}
 
 /** Logs an Expense, or Income or a Transfer after switching. Opens ready to type the amount. */
 export function EntrySheet({ onClose }: { onClose: () => void }) {
@@ -64,6 +59,8 @@ export function EntrySheet({ onClose }: { onClose: () => void }) {
   const usualWalletId = lastWallet.isPending ? undefined : (lastWallet.data?.walletId ?? wallets?.[0]?.id);
   const walletId = pickedWalletId ?? usualWalletId;
   const ready = kind === "transfer" ? wallets && wallets.length > 1 && categories : walletId && categories?.length;
+  // Sent as shown, so the fee never lands in a Category the owner didn't see.
+  const feeCategoryId = transfer.feeCategoryId ?? defaultFeeCategory(categoryList.data?.categories ?? [])?.id;
   const loadError = walletList.error ?? categoryList.error;
 
   function switchTo(next: EntryKind) {
@@ -86,9 +83,9 @@ export function EntrySheet({ onClose }: { onClose: () => void }) {
       }
       return;
     }
-    const { fromId, toId, feeCategoryId } = transfer;
-    const fee = readEntryAmount(transfer.fee);
-    if (transfer.fee.trim() && !fee) {
+    const { fromId, toId } = transfer;
+    const fee = readFee(transfer.fee);
+    if (fee === undefined) {
       setBadField("fee");
       feeInput.current?.focus();
       return;
@@ -134,44 +131,53 @@ export function EntrySheet({ onClose }: { onClose: () => void }) {
           />
           {badField === "amount" ? <AmountProblem /> : null}
           {loadError ? <Alert variant="destructive">{errorMessage(loadError)}</Alert> : null}
-          {kind !== "transfer" && categories?.length === 0 ? (
-            <Missing to="/settings/categories" link="Add a category" onFollow={onClose}>
-              You have no {kind} categories.
-            </Missing>
-          ) : null}
-          {kind !== "transfer" && categories?.length ? <CategoryGrid categories={categories} value={categoryId} onChange={setCategoryId} /> : null}
-          {kind !== "transfer" && wallets?.length === 0 ? (
-            <Missing to="/wallets" link="Add a wallet" onFollow={onClose}>
-              You have no wallets yet.
-            </Missing>
-          ) : null}
-          {kind !== "transfer" && wallets?.length ? (
-            <WalletSelect
-              label={kind === "expense" ? "Paid from" : "Received in"}
-              wallets={wallets}
-              value={walletId}
-              onChange={setPickedWalletId}
-              disabled={walletId === undefined}
-            />
-          ) : null}
-          {kind === "transfer" && wallets && wallets.length < 2 ? (
-            <Missing to="/wallets" link="Add a wallet" onFollow={onClose}>
-              You need two wallets to transfer between.
-            </Missing>
-          ) : null}
-          {kind === "transfer" && wallets && wallets.length > 1 ? (
-            <TransferFields
-              wallets={wallets}
-              categories={categoryList.data?.categories ?? []}
-              value={transfer}
-              onChange={(draft) => {
-                setTransfer(draft);
-                setBadField(undefined);
-              }}
-              feeInput={feeInput}
-              feeProblem={badField === "fee" ? <AmountProblem /> : null}
-            />
-          ) : null}
+          {kind === "transfer" ? (
+            <>
+              {wallets && wallets.length < 2 ? (
+                <Missing to="/wallets" link="Add a wallet" onFollow={onClose}>
+                  You need two wallets to transfer between.
+                </Missing>
+              ) : null}
+              {wallets && wallets.length > 1 && categoryList.data ? (
+                <TransferFields
+                  wallets={wallets}
+                  categories={categoryList.data.categories}
+                  value={transfer}
+                  feeCategoryId={feeCategoryId}
+                  onChange={(draft) => {
+                    setTransfer(draft);
+                    setBadField(undefined);
+                  }}
+                  feeInput={feeInput}
+                  feeProblem={badField === "fee" ? <AmountProblem /> : null}
+                  onLeave={onClose}
+                />
+              ) : null}
+            </>
+          ) : (
+            <>
+              {categories?.length === 0 ? (
+                <Missing to="/settings/categories" link="Add a category" onFollow={onClose}>
+                  You have no {kind} categories.
+                </Missing>
+              ) : null}
+              {categories?.length ? <CategoryGrid categories={categories} value={categoryId} onChange={setCategoryId} /> : null}
+              {wallets?.length === 0 ? (
+                <Missing to="/wallets" link="Add a wallet" onFollow={onClose}>
+                  You have no wallets yet.
+                </Missing>
+              ) : null}
+              {wallets?.length ? (
+                <WalletSelect
+                  label={kind === "expense" ? "Paid from" : "Received in"}
+                  wallets={wallets}
+                  value={walletId}
+                  onChange={setPickedWalletId}
+                  disabled={walletId === undefined}
+                />
+              ) : null}
+            </>
+          )}
           <TextField label="Date" type="date" value={date} max={today} onChange={(event) => setDate(event.target.value)} required />
           <TextField
             label="Note (optional)"
@@ -212,16 +218,4 @@ function KindSwitch({ value, onChange }: { value: EntryKind; onChange: (kind: En
 
 function AmountProblem() {
   return <Alert variant="destructive">Enter an amount like 1,234.50, up to {formatPesos(MAX_ENTRY_AMOUNT)}.</Alert>;
-}
-
-/** Stands in for a choice that has nothing to choose from yet. */
-function Missing({ to, link, onFollow, children }: { to: string; link: string; onFollow: () => void; children: ReactNode }) {
-  return (
-    <p className="rounded-xl bg-muted p-4 text-sm">
-      {children}{" "}
-      <Link to={to} onClick={onFollow} className="font-semibold text-primary">
-        {link}
-      </Link>
-    </p>
-  );
 }
