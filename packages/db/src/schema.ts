@@ -1,5 +1,5 @@
-import type { CalendarDate, CategoryColor, CategoryKind, Money } from "@mone/core";
-import { bigint, boolean, date, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { DEFAULT_CARD_STYLE, type CalendarDate, type CardStyle, type CategoryColor, type CategoryKind, type Money } from "@mone/core";
+import { bigint, boolean, date, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -35,6 +35,12 @@ export const wallets = pgTable("wallets", {
   savings: boolean("savings").notNull(),
   openingBalance: bigint("opening_balance", { mode: "number" }).$type<Money>().notNull(),
   openedOn: date("opened_on", { mode: "string" }).$type<CalendarDate>().notNull(),
+  cardStyle: jsonb("card_style").$type<CardStyle>().notNull().default(DEFAULT_CARD_STYLE),
+  cardName: text("card_name"),
+  cardLastFour: text("card_last_four"),
+  /** A small image as a data URL, so it needs no file storage. */
+  cardImage: text("card_image"),
+  sortOrder: integer("sort_order").notNull(),
   createdAt: instant("created_at").notNull(),
   archivedAt: instant("archived_at"),
 }).enableRLS();
