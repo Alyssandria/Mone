@@ -26,8 +26,10 @@ import type { Card, Wallet } from "./wallet";
 
 const PLAIN_CARD: Card = { style: DEFAULT_CARD_STYLE, name: null, lastFour: null, image: null };
 
+type WalletSheetProps = { wallet?: Wallet; onUpdateBalance: (wallet: Wallet) => void; onClose: () => void };
+
 /** Adds a Wallet, or edits and archives the one given. */
-export function WalletSheet({ wallet, onClose }: { wallet?: Wallet; onClose: () => void }) {
+export function WalletSheet({ wallet, onUpdateBalance, onClose }: WalletSheetProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const onSuccess = async () => {
@@ -77,6 +79,11 @@ export function WalletSheet({ wallet, onClose }: { wallet?: Wallet; onClose: () 
               <WalletCard wallet={{ name, savings, card, balance: balanceAfter(wallet, openingBalance) }} />
             </div>
           </div>
+          {wallet ? (
+            <Button variant="outline" size="xl" onClick={() => onUpdateBalance(wallet)}>
+              Update balance
+            </Button>
+          ) : null}
           <form onSubmit={submit} className="flex flex-col gap-4">
             <TextField
               label="Name"
@@ -95,7 +102,7 @@ export function WalletSheet({ wallet, onClose }: { wallet?: Wallet; onClose: () 
               inputMode="decimal"
               placeholder="₱0.00"
               autoComplete="off"
-              hint={wallet ? "Changing this moves the balance by the same amount." : "What's in it right now. Mone counts from here."}
+              hint={wallet ? "What it held when you started. To match what it holds now, use Update balance." : "What's in it right now. Mone counts from here."}
               required
             />
             <Field orientation="horizontal">
