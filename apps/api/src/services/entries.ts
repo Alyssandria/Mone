@@ -2,35 +2,40 @@ import { DEFAULT_TIME_ZONE, calendarDate, defaultFeeCategory, type CalendarDate,
 import { and, desc, eq, isNull, schema, type Database } from "@mone/db";
 import { TRPCError } from "@trpc/server";
 import type { z } from "zod";
-import type { createEntryInput, createTransferInput } from "../schemas/entries";
+import type { createEntryInput, createTransferInput, updateEntryInput, updateTransferInput } from "../schemas/entries";
 
 type WithDatabase = { db: Database };
 type WithClock = WithDatabase & { now: () => Date };
 
-async function requireActiveWallet(db: Database, id: string) {
+/** Refuses an archived Wallet, unless it's the one the entry being changed already has. */
+async function requireUsableWallet(db: Database, id: string, current?: string | null) {
   const { wallets } = schema;
-  const [wallet] = await db.select({ id: wallets.id }).from(wallets).where(and(eq(wallets.id, id), isNull(wallets.archivedAt)));
+  const notArchived = id === current ? undefined : isNull(wallets.archivedAt);
+  const [wallet] = await db.select({ id: wallets.id }).from(wallets).where(and(eq(wallets.id, id), notArchived));
   if (!wallet) {
     throw new TRPCError({ code: "NOT_FOUND", message: "That wallet doesn't exist or is archived." });
   }
 }
 
-async function requireActiveCategory(db: Database, id: string, kind: CategoryKind) {
+/** Refuses an archived Category in the same way, and one of the other kind always. */
+async function requireUsableCategory(db: Database, id: string, kind: CategoryKind, current?: string | null) {
   const { categories } = schema;
+  const notArchived = id === current ? undefined : isNull(categories.archivedAt);
   const [category] = await db
     .select({ id: categories.id })
     .from(categories)
-    .where(and(eq(categories.id, id), eq(categories.kind, kind), isNull(categories.archivedAt)));
+    .where(and(eq(categories.id, id), eq(categories.kind, kind), notArchived));
   if (!category) {
     throw new TRPCError({ code: "NOT_FOUND", message: `That ${kind} category doesn't exist or is archived.` });
   }
 }
 
-/** The fee's Category: the one picked, or Other. */
-async function feeCategoryId(db: Database, picked: string | undefined) {
-  if (picked) {
-    await requireActiveCategory(db, picked, "expense");
-    return picked;
+/** The fee's Category: the one picked, else the one it has, else Other. */
+async function feeCategoryId(db: Database, picked: string | undefined, current?: string | null) {
+  const chosen = picked ?? current;
+  if (chosen) {
+    await requireUsableCategory(db, chosen, "expense", current);
+    return chosen;
   }
   const { id, kind, name, archivedAt } = schema.categories;
   const fallback = defaultFeeCategory(await db.select({ id, kind, name }).from(schema.categories).where(isNull(archivedAt)));
@@ -46,6 +51,12 @@ function refuseFutureDate(date: CalendarDate, now: Date) {
   }
 }
 
+function refuseSameWallet({ walletId, toWalletId }: { walletId: string; toWalletId: string }) {
+  if (walletId === toWalletId) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Pick two different wallets to transfer between." });
+  }
+}
+
 async function insertEntry(db: Database, entry: typeof schema.entries.$inferInsert) {
   const [created] = await db.insert(schema.entries).values(entry).returning({ id: schema.entries.id });
   if (!created) {
@@ -58,8 +69,8 @@ async function insertEntry(db: Database, entry: typeof schema.entries.$inferInse
 export async function createEntry({ db, now }: WithClock, details: z.output<typeof createEntryInput>) {
   const createdAt = now();
   refuseFutureDate(details.date, createdAt);
-  await requireActiveWallet(db, details.walletId);
-  await requireActiveCategory(db, details.categoryId, details.kind);
+  await requireUsableWallet(db, details.walletId);
+  await requireUsableCategory(db, details.categoryId, details.kind);
   return insertEntry(db, { ...details, createdAt });
 }
 
@@ -68,11 +79,9 @@ export async function createTransfer({ db, now }: WithClock, { fee, ...details }
   const { walletId, toWalletId, date } = details;
   const createdAt = now();
   refuseFutureDate(date, createdAt);
-  if (walletId === toWalletId) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "Pick two different wallets to transfer between." });
-  }
-  await requireActiveWallet(db, walletId);
-  await requireActiveWallet(db, toWalletId);
+  refuseSameWallet(details);
+  await requireUsableWallet(db, walletId);
+  await requireUsableWallet(db, toWalletId);
   return db.transaction(async (tx) => {
     const transfer = await insertEntry(tx, { ...details, kind: "transfer", createdAt });
     if (fee) {
@@ -80,6 +89,90 @@ export async function createTransfer({ db, now }: WithClock, { fee, ...details }
       await insertEntry(tx, { kind: "expense", walletId, categoryId, transferId: transfer.id, amount: fee.amount, date, createdAt });
     }
     return transfer;
+  });
+}
+
+async function requireEntry(db: Database, id: string) {
+  const [entry] = await db.select().from(schema.entries).where(eq(schema.entries.id, id));
+  if (!entry) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "That entry doesn't exist. It may have been deleted." });
+  }
+  return entry;
+}
+
+/** An entry to change or delete. A fee has to follow its Transfer, so it can't be changed by itself. */
+async function requireChangeable(db: Database, id: string) {
+  const entry = await requireEntry(db, id);
+  if (entry.transferId) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "That's a transfer's fee. Change it from its transfer." });
+  }
+  return entry;
+}
+
+/** Everything about an entry that can be corrected. A fee is corrected in its Transfer, so it gives that instead. */
+export async function getEntry({ db }: WithDatabase, id: string) {
+  const { entries } = schema;
+  const found = await requireEntry(db, id);
+  const entry = found.transferId ? await requireEntry(db, found.transferId) : found;
+  const { kind, walletId, toWalletId, categoryId, amount, date, note } = entry;
+  const details = { id: entry.id, walletId, amount, date, note };
+  if (kind !== "transfer" && categoryId) {
+    return { ...details, kind, categoryId };
+  }
+  if (kind === "transfer" && toWalletId) {
+    const [fee] = await db
+      .select({ amount: entries.amount, categoryId: entries.categoryId })
+      .from(entries)
+      .where(eq(entries.transferId, entry.id));
+    return { ...details, kind, toWalletId, fee: fee ?? null };
+  }
+  throw new Error(`Entry ${entry.id} is missing what its kind needs.`);
+}
+
+export function updateEntry({ db, now }: WithClock, { id, ...details }: z.output<typeof updateEntryInput>) {
+  refuseFutureDate(details.date, now());
+  return db.transaction(async (tx) => {
+    const current = await requireChangeable(tx, id);
+    if (current.kind === "transfer") {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "That entry is a transfer, which can't become an expense or income." });
+    }
+    await requireUsableWallet(tx, details.walletId, current.walletId);
+    await requireUsableCategory(tx, details.categoryId, details.kind, current.categoryId);
+    await tx.update(schema.entries).set(details).where(eq(schema.entries.id, id));
+  });
+}
+
+/** Replaces a Transfer's details. Its fee follows its Wallet and date, and is added or removed as needed. */
+export function updateTransfer({ db, now }: WithClock, { id, fee, ...details }: z.output<typeof updateTransferInput>) {
+  const { entries } = schema;
+  const { walletId, toWalletId, date } = details;
+  refuseFutureDate(date, now());
+  refuseSameWallet(details);
+  return db.transaction(async (tx) => {
+    const current = await requireChangeable(tx, id);
+    if (current.kind !== "transfer") {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "That entry is an expense or income, which can't become a transfer." });
+    }
+    await requireUsableWallet(tx, walletId, current.walletId);
+    await requireUsableWallet(tx, toWalletId, current.toWalletId);
+    await tx.update(entries).set(details).where(eq(entries.id, id));
+
+    const [currentFee] = await tx.delete(entries).where(eq(entries.transferId, id)).returning();
+    if (fee) {
+      const categoryId = await feeCategoryId(tx, fee.categoryId, currentFee?.categoryId);
+      const { createdAt } = current;
+      await insertEntry(tx, { kind: "expense", walletId, categoryId, transferId: id, amount: fee.amount, date, createdAt });
+    }
+  });
+}
+
+/** Deletes an entry, and a Transfer's fee along with it. */
+export function deleteEntry({ db }: WithDatabase, id: string) {
+  const { entries } = schema;
+  return db.transaction(async (tx) => {
+    await requireChangeable(tx, id);
+    await tx.delete(entries).where(eq(entries.transferId, id));
+    await tx.delete(entries).where(eq(entries.id, id));
   });
 }
 

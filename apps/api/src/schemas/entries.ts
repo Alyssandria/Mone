@@ -8,6 +8,8 @@ const note = z.string().trim().min(1).max(MAX_NOTE_LENGTH).nullable();
 
 const entryKind = z.object({ kind: z.enum(CATEGORY_KINDS) });
 
+export const entryId = z.object({ id: z.uuid() });
+
 export const createEntryInput = entryKind.extend({
   walletId: z.uuid(),
   categoryId: z.uuid(),
@@ -15,6 +17,8 @@ export const createEntryInput = entryKind.extend({
   date: calendarDay,
   note,
 });
+
+export const updateEntryInput = createEntryInput.extend(entryId.shape);
 
 export const createTransferInput = z.object({
   walletId: z.uuid(),
@@ -25,5 +29,7 @@ export const createTransferInput = z.object({
   /** Without a Category, the fee goes in Other. */
   fee: z.object({ amount: entryAmount, categoryId: z.uuid().optional() }).nullable(),
 });
+
+export const updateTransferInput = createTransferInput.extend(entryId.shape);
 
 export const lastWalletInput = entryKind;
